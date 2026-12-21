@@ -44,11 +44,11 @@ export default function ReadingProgress() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 print:hidden"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-1 print:hidden"
     >
       <div
         ref={barRef}
-        className="h-full w-full origin-left bg-route"
+        className="h-full w-full origin-left bg-accent"
         style={{ transform: "scaleX(0)" }}
       />
     </div>

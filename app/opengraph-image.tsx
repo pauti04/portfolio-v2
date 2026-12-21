@@ -1,46 +1,30 @@
 // ----------------------------------------------------------------------------
-// The social card — 1200 × 630, rendered once at build by next/og and written
-// into out/ as a static PNG (this route has no params, so `output: "export"`
-// is happy with it). Next attaches it to og:image and twitter:image.
-//
-// Everything on it is read from lib/, not retyped here: the name and the
-// availability line from CONTACT, the three cities from CHAPTERS. The one
-// authored string is the positioning line, copied byte-for-byte from the
-// Opening in app/page.tsx.
+// The social card, 1200 × 630, drawn once at build. Same sky, same globe and
+// the same words as the top of the homepage.
 // ----------------------------------------------------------------------------
 
 import { ImageResponse } from "next/og";
 
 import { CONTACT } from "@/lib/claims";
+import { R, SIZE, draw } from "@/lib/globe";
 import { CHAPTERS, JOURNEY } from "@/lib/journey";
 
-// Rendered once at build; `output: "export"` requires the route to say so.
+// `output: "export"` requires the route to say so.
 export const dynamic = "force-static";
 
-export const alt = `${CONTACT.name} — ${JOURNEY.spine}`;
+export const alt = `${CONTACT.name}. ${JOURNEY.spine}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Blueprint palette, mirrored from app/themes/a.css. satori cannot read CSS
-// custom properties, so the hex values are repeated here — and only here.
-const GROUND = "#1E2438";
-const INK = "#F3F6F9";
-const INK_SOFT = "#AFBAC6";
-const MUTED = "#8593A1";
-const ROUTE = "#82AAFF";
+// From app/themes/livery.css. The image renderer can't read CSS variables.
+const SKY = "linear-gradient(to bottom, #a9c7f5, #c8daf6)";
+const NAVY = "#0b1533";
+const SEA = ["#2f8fe0", "#123f8f"];
+const LAND = ["#a6f0cf", "#3fb58c"];
 
-/** As set in app/page.tsx → Opening(). */
-const POSITIONING = "Eight systems that run, and every one of them runs right here.";
-
-const CITIES = CHAPTERS.map((c) => c.city);
-
-// ---------------------------------------------------------------------------
-// Fonts. satori needs real font bytes; next/font's self-hosted files are not
-// reachable from here, so the same two Google faces are fetched once at build
-// (the old-Safari UA makes Google serve TrueType, which satori can read).
-// Any failure falls back to next/og's bundled face — the card still builds.
-// ---------------------------------------------------------------------------
-
+// The renderer needs real font files, so the two faces are fetched at build (an
+// old Safari user agent makes Google Fonts answer with TrueType). If that
+// fails, the card still builds in the renderer's own face.
 const TTF_UA =
   "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1";
 
@@ -62,29 +46,19 @@ async function googleTtf(family: string, weight: number): Promise<ArrayBuffer | 
   }
 }
 
-type Font = { name: string; data: ArrayBuffer; weight: 400 | 600; style: "normal" };
-
-async function loadFonts(): Promise<Font[]> {
-  const [archivo400, archivo600, plex400] = await Promise.all([
-    googleTtf("Archivo", 400),
-    googleTtf("Archivo", 600),
-    googleTtf("IBM Plex Mono", 400),
-  ]);
-  const fonts: Font[] = [];
-  if (archivo400) fonts.push({ name: "Archivo", data: archivo400, weight: 400, style: "normal" });
-  if (archivo600) fonts.push({ name: "Archivo", data: archivo600, weight: 600, style: "normal" });
-  if (plex400) fonts.push({ name: "IBM Plex Mono", data: plex400, weight: 400, style: "normal" });
-  return fonts;
-}
-
-// ---------------------------------------------------------------------------
-// The card.
-// ---------------------------------------------------------------------------
-
-const ALIGN = ["flex-start", "center", "flex-end"] as const;
-
 export default async function OpenGraphImage() {
-  const fonts = await loadFonts();
+  const [wide, bold] = await Promise.all([
+    googleTtf("Special Gothic Expanded One", 400),
+    googleTtf("Special Gothic", 700),
+  ]);
+  const fonts = [
+    ...(wide ? [{ name: "Wide", data: wide, weight: 400 as const, style: "normal" as const }] : []),
+    ...(bold ? [{ name: "Gothic", data: bold, weight: 700 as const, style: "normal" as const }] : []),
+  ];
+  const globe = draw(
+    { lon: -3, lat: 36 },
+    CHAPTERS.map((c) => c.at),
+  );
 
   return new ImageResponse(
     (
@@ -93,123 +67,75 @@ export default async function OpenGraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "64px 72px 56px",
-          background: GROUND,
-          color: INK,
-          fontFamily: "Archivo, sans-serif",
+          position: "relative",
+          backgroundImage: SKY,
+          color: NAVY,
+          fontFamily: "Gothic, sans-serif",
+          fontWeight: 700,
         }}
       >
-        {/* the route — the only saturated thing on the card */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", position: "relative", width: "100%", height: 14 }}>
-            <div
-              style={{
-                position: "absolute",
-                top: 6,
-                left: 7,
-                right: 7,
-                height: 2,
-                background: ROUTE,
-                borderRadius: 1,
-              }}
-            />
-            {CITIES.map((city, i) => (
-              <div
-                key={city}
-                style={{ display: "flex", flex: 1, justifyContent: ALIGN[i] ?? "center" }}
+        <svg
+          width={760}
+          height={760}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          style={{ position: "absolute", left: 585, top: 20 }}
+        >
+          <defs>
+            {[SEA, LAND].map(([lit, deep], i) => (
+              <radialGradient
+                key={deep}
+                id={i ? "land" : "sea"}
+                gradientUnits="userSpaceOnUse"
+                cx={SIZE * 0.34}
+                cy={SIZE * 0.28}
+                r={R * 1.45}
               >
-                <div
-                  style={{
-                    width: 14,
-                    height: 14,
-                    borderRadius: 7,
-                    background: ROUTE,
-                    boxShadow: "0 0 0 5px rgba(76, 134, 255, 0.2)",
-                  }}
-                />
-              </div>
+                <stop offset="0" stopColor={lit} />
+                <stop offset="1" stopColor={deep} />
+              </radialGradient>
             ))}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              width: "100%",
-              fontFamily: "IBM Plex Mono, monospace",
-              fontSize: 22,
-              letterSpacing: 4,
-              textTransform: "uppercase",
-              color: INK_SOFT,
-            }}
-          >
-            {CITIES.map((city, i) => (
-              <div
-                key={city}
-                style={{ display: "flex", flex: 1, justifyContent: ALIGN[i] ?? "center" }}
-              >
-                {city}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* name + the line */}
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div
-            style={{
-              fontFamily: "IBM Plex Mono, monospace",
-              fontSize: 20,
-              letterSpacing: 5,
-              textTransform: "uppercase",
-              color: MUTED,
-            }}
-          >
-            Software engineer · systems + ML
-          </div>
-          <div
-            style={{
-              marginTop: 18,
-              fontSize: 104,
-              fontWeight: 600,
-              lineHeight: 0.94,
-              letterSpacing: -2.5,
-              color: INK,
-            }}
-          >
-            {CONTACT.name}
-          </div>
-          <div
-            style={{
-              marginTop: 30,
-              maxWidth: 880,
-              fontSize: 38,
-              fontWeight: 400,
-              lineHeight: 1.22,
-              letterSpacing: -0.4,
-              color: INK,
-            }}
-          >
-            {POSITIONING}
-          </div>
-        </div>
-
-        {/* availability */}
+          </defs>
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={R + 14} fill="#ffffff" fillOpacity={0.3} />
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="url(#sea)" />
+          <path d={globe.land} fill="url(#land)" />
+          <path d={globe.lakes} fill="url(#sea)" />
+          <path d={globe.route} fill="none" stroke={NAVY} strokeWidth={11} strokeLinecap="round" />
+          <path d={globe.route} fill="none" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" />
+          {globe.stops.map((s, i) => (
+            <circle key={i} cx={s.x} cy={s.y} r={9} fill="#ffffff" stroke={NAVY} strokeWidth={3} />
+          ))}
+        </svg>
         <div
           style={{
             display: "flex",
-            fontFamily: "IBM Plex Mono, monospace",
-            fontSize: 21,
-            color: INK_SOFT,
+            flexDirection: "column",
+            justifyContent: "space-between",
+            width: 620,
+            height: "100%",
+            padding: "56px 0 52px 60px",
           }}
         >
-          {CONTACT.monoLine}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              fontFamily: "Wide, sans-serif",
+              fontWeight: 400,
+              fontSize: 150,
+              lineHeight: 0.88,
+              letterSpacing: -7,
+            }}
+          >
+            {CONTACT.name.split(" ").map((w) => (
+              <span key={w}>{w}</span>
+            ))}
+          </div>
+          <div style={{ display: "flex", fontSize: 38, lineHeight: 1.15, letterSpacing: -0.6 }}>
+            Software engineer. Eight systems, each with a demo you can run.
+          </div>
         </div>
       </div>
     ),
-    {
-      ...size,
-      ...(fonts.length ? { fonts } : {}),
-    },
+    { ...size, ...(fonts.length ? { fonts } : {}) },
   );
 }

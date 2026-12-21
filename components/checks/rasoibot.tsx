@@ -64,7 +64,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
     if (best) {
       const tie =
         tied.length > 0
-          ? ` · tie at ${score.toFixed(2)} with ${tied.join(", ")} — first in index wins`
+          ? ` · tie at ${score.toFixed(2)} with ${tied.join(", ")}, first in the list wins`
           : "";
       log(
         `pantry: ${c.pantry.join(", ")} → ${best.name}${best.time ? ` · ${best.time}` : ""}${tie}${ok ? "" : " (unexpected)"}`,
@@ -72,7 +72,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
       );
     } else {
       log(
-        `pantry: ${c.pantry.join(", ")} → nothing locks in cleanly — declined, politely${ok ? "" : " (unexpected)"}`,
+        `pantry: ${c.pantry.join(", ")} → no good match, so it says so${ok ? "" : " (unexpected)"}`,
         ok ? "muted" : "err",
       );
     }
@@ -106,7 +106,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
 // lookups the check asserts are listed underneath so the visitor can try them.
 // ---------------------------------------------------------------------------
 
-const LABEL = "text-[0.6875rem] uppercase tracking-[0.18em] text-muted";
+const LABEL = "demo-label";
 
 export default function RasoiBotCheck() {
   const [picked, setPicked] = useState<string[]>(CASES[0].pantry);
@@ -116,12 +116,12 @@ export default function RasoiBotCheck() {
     setPicked((p) => (p.includes(ing) ? p.filter((x) => x !== ing) : [...p, ing]));
 
   return (
-    <div className="mono p-4 sm:p-5">
+    <div className="mono px-4 py-5 sm:p-7">
       <p className={LABEL}>pantry</p>
       <div
         className="mt-3 flex flex-wrap gap-1.5"
         role="group"
-        aria-label="pantry — toggle an ingredient"
+        aria-label="Pantry. Turn an ingredient on or off"
       >
         {INGREDIENTS.map((ing) => {
           const on = picked.includes(ing);
@@ -131,7 +131,7 @@ export default function RasoiBotCheck() {
               type="button"
               aria-pressed={on}
               onClick={() => toggle(ing)}
-              className={`rounded-full border px-2.5 py-1 text-[0.6875rem] transition-colors ${
+              className={`rounded-full border px-2.5 py-1 text-[0.75rem] transition-colors ${
                 on
                   ? "border-ink-soft bg-panel text-ink"
                   : "border-rule text-muted hover:border-ink-soft hover:text-ink-soft"
@@ -184,10 +184,10 @@ export default function RasoiBotCheck() {
         </ul>
       </div>
 
-      <p className="mt-5 max-w-[62ch] border-t border-rule pt-3 text-[0.6875rem] leading-relaxed text-muted">
-        Set-intersection over a curated index of {INDEX.length} recipes lifted from the
-        app&apos;s recipes.json. This is the index, not the app. 0 API calls. The
-        &quot;streaming&quot; in the real app is sleep(14 ms), and the README says so.
+      <p className="mt-5 max-w-[62ch] border-t border-rule pt-3 text-[0.75rem] leading-relaxed text-muted">
+        This is only the pantry lookup, over {INDEX.length} recipes taken from the app&apos;s
+        recipes.json, with no API calls. The real app also keeps a pantry and a shopping list,
+        and asks an OpenAI model when nothing in the library matches.
       </p>
     </div>
   );

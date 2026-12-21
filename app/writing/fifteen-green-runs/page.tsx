@@ -1,290 +1,192 @@
-// ----------------------------------------------------------------------------
-// Working notes · Reflight · No. 02
-//
-// Blueprint ground, journey type, under the site's fixed nav with a --route
-// reading-progress hairline along the top edge. The recorded transcript sits
-// in a lifted panel with a thin route rule — not a terminal, not a sheet.
-//
-// Every word of the article is ported verbatim from the previous build.
-// ----------------------------------------------------------------------------
+// Working notes · Reflight. Everything in it comes from docs/case-study.md in
+// the reflight repo.
 
 import type { Metadata } from "next";
-import Link from "next/link";
-import ReadingProgress from "@/components/motion/ReadingProgress";
-import { CONTACT } from "@/lib/claims";
+import type { ReactNode } from "react";
 
-export const metadata: Metadata = {
-  title: "Fifteen green runs booked a meeting on a Sunday",
-  description:
-    "A live scheduling agent passed every tool-level check fifteen times in a row — and was wrong every time. What caught it, what didn't, and why pass rates lie.",
-};
+import Post, { A, C, Figure, H2, K, N, P } from "@/components/writing/Post";
+import { WRITING } from "@/lib/claims";
 
-/** Inline code, warm ink. */
-function C({ children }: { children: React.ReactNode }) {
-  return <code className="mono text-[0.85em] text-ink">{children}</code>;
-}
+const SLUG = "fifteen-green-runs";
+const entry = WRITING.find((w) => w.slug === SLUG)!;
+const REPO = "https://github.com/pauti04/reflight";
 
-/** Bolded key phrase — emphasis by ink weight, not colour. */
-function K({ children }: { children: React.ReactNode }) {
-  return <span className="font-medium text-ink">{children}</span>;
-}
+export const metadata: Metadata = { title: entry.title, description: entry.summary };
 
 /** One numbered line of the recorded transcript. */
-function ReportLine({
-  n,
-  tag,
-  children,
-}: {
-  n: string;
-  tag: string;
-  children: React.ReactNode;
-}) {
+function Line({ n, tag, children }: { n: string; tag: string; children: ReactNode }) {
   return (
     <div className="flex gap-3 whitespace-nowrap">
-      <span className="w-5 shrink-0 text-right select-none text-muted">{n}</span>
+      <span className="w-5 shrink-0 text-right text-muted select-none">{n}</span>
       <span className="w-9 shrink-0 text-muted">{tag}</span>
       <span className="text-ink-soft">{children}</span>
     </div>
   );
 }
 
-const H2 = "city-type mt-12 text-[clamp(1.5rem,4vw,2rem)]";
-const P = "mt-5 text-[0.9688rem] leading-[1.8] text-ink-soft";
+const Wrong = ({ children }: { children: ReactNode }) => (
+  <strong className="font-semibold text-fail">{children}</strong>
+);
 
-export default function Post() {
+/** Three batches of five identical runs, and how many of each a check caught. */
+function Batches({ label, caught }: { label: string; caught: number[] }) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 pb-24 sm:px-8">
-      <ReadingProgress />
+    <div className="grid gap-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center">
+      <dt className="font-bold text-ink">{label}</dt>
+      <dd className="grid grid-cols-3 gap-4">
+        {caught.map((c, batch) => (
+          <span key={batch} className="block">
+            <span aria-hidden="true" className="flex gap-1 sm:gap-1.5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} className={i < c ? "run-dot is-caught" : "run-dot"} />
+              ))}
+            </span>
+            <span className="mt-2 block text-[0.9375rem] text-ink-soft tabular-nums">
+              {c} of 5
+            </span>
+          </span>
+        ))}
+      </dd>
+    </div>
+  );
+}
 
-      {/* Running head under the fixed nav: the way back, top and bottom. */}
-      <nav
-        aria-label="breadcrumb"
-        className="mono flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pt-8 text-[0.8125rem] text-muted"
+export default function Page() {
+  return (
+    <Post
+      slug={SLUG}
+      project="Reflight"
+      standfirst="An agent passed every check on its tools fifteen times in a row. It got the day wrong every time."
+    >
+      <P>
+        This ran against a live API on July 10, 2026. Five of the fifteen recordings are in{" "}
+        <A href={`${REPO}/tree/main/runs`}>the Reflight repo</A>, and they replay offline for
+        $0.00.
+      </P>
+      <P>
+        The agent schedules meetings. It uses gpt-4o-mini and has three tools: <C>get_today</C>,{" "}
+        <C>check_availability</C> and <C>book_meeting</C>. I gave it one job. Book a 45-minute
+        design sync next Wednesday at 3:30pm, and if that&apos;s taken, book the next free slot
+        that afternoon.
+      </P>
+      <P>
+        In the test calendar, today is Friday, July 10. Next Wednesday is the 15th, 3:30 is taken,
+        and the only right answer is 5:15pm.
+      </P>
+      <P>
+        I ran it five times. The result was hard to believe, so I ran it ten more. All fifteen
+        runs together cost under a cent.
+      </P>
+
+      <H2>What happened</H2>
+      <P>
+        <K>Every run booked July 12, which is a Sunday, at 3:30pm.</K> Then it told the user the
+        meeting was on &ldquo;Wednesday, July 12th.&rdquo;
+      </P>
+      <P>
+        The agent had called <C>get_today</C> first and been given the right date. It worked out
+        next Wednesday as July 12 anyway.
+      </P>
+      <Figure
+        label="Recorded run transcript"
+        caption={
+          <>
+            <span className="font-bold text-ink">Figure 1.</span> One of the fifteen runs, recorded
+            2026-07-10. All of them booked this same slot. From{" "}
+            <A href={`${REPO}/blob/main/docs/case-study.md`}>docs/case-study.md</A>.
+          </>
+        }
       >
-        <Link href="/" className="quiet-link text-muted">
-          <span aria-hidden="true">← </span>the journey
-        </Link>
-        <Link href="/writing" className="quiet-link text-muted">
-          writing
-        </Link>
-      </nav>
-
-      <header className="pt-[var(--sect-gap-1)]">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <p className="eyebrow">Working notes · Reflight · No. 02</p>
-          <p className="mono text-[0.8125rem] text-muted">
-            <time dateTime="2026-08-11">2026-08-11</time> · 6 min read
-          </p>
+        <div className="mono text-[0.8125rem] leading-[1.9]">
+          <Line n="01" tag="TOOL">
+            {"get_today {} → {date: 2026-07-10, weekday: Friday}"}
+          </Line>
+          <Line n="02" tag="TOOL">
+            {"check_availability {date: "}
+            <Wrong>2026-07-12</Wrong>
+            {", start: 15:30} → available "}
+            <span className="text-muted">(empty day)</span>
+          </Line>
+          <Line n="03" tag="TOOL">
+            {"book_meeting {date: "}
+            <Wrong>2026-07-12</Wrong>
+            {", start: 15:30} → booked"}
+          </Line>
+          <Line n="04" tag="LLM">
+            &quot;…successfully booked for <Wrong>Wednesday, July 12th</Wrong> at 15:30.&quot;
+          </Line>
         </div>
-        <h1 className="city-type mt-6 max-w-[22ch] text-[clamp(2.125rem,6.4vw,3.5rem)]">
-          Fifteen green runs booked a meeting on a Sunday.
-        </h1>
-        <p className="mt-6 max-w-[56ch] text-[1.0625rem] leading-relaxed text-ink-soft">
-          A live agent passed every tool-level check, fifteen times in a row — and was wrong every
-          single time. Pass rates lied. The recordings didn&apos;t.
-        </p>
-      </header>
+      </Figure>
+      <P>
+        None of the tool calls failed. The calendar is empty on a Sunday, so the slot was free and
+        the booking went through. There was no error, no loop and no crash, so Reflight&apos;s
+        rule-based checks found nothing. The report said 100% pass, with one distinct answer.
+      </P>
+      <P>
+        Running it more times wouldn&apos;t have helped either. It gave the same wrong answer
+        every time.
+      </P>
 
-      <hr className="mt-12 border-rule" aria-hidden="true" />
+      <H2>What caught it</H2>
+      <P>
+        I had the recordings, so I could check them afterwards without paying for another run. I
+        tried two ways.
+      </P>
+      <P>
+        The first was an LLM judge: gpt-4o-mini, reading transcripts that gpt-4o-mini had
+        produced. In the first batch it caught every run and gave the right reason, that July 12
+        was a Sunday and not a Wednesday. Then I gave it two more batches with the same mistake in
+        them. It caught three, and then one.
+      </P>
+      <P>
+        The second was fifteen lines of Python that compare the booked slot with the right one. It
+        caught all fifteen.
+      </P>
+      <Figure
+        label="Runs caught in each batch"
+        caption={
+          <>
+            <span className="font-bold text-ink">Figure 2.</span> Runs caught in each batch of
+            five, counted from the left. Every run had the same failure.
+          </>
+        }
+      >
+        <dl className="grid gap-8">
+          <Batches label="LLM judge" caught={[5, 3, 1]} />
+          <Batches label="Fifteen lines of Python" caught={[5, 5, 5]} />
+        </dl>
+      </Figure>
+      <P>
+        If I&apos;d stopped after the first batch, I would have written that the judge catches this{" "}
+        <N>5 out of 5</N> times. A judge is still useful when you don&apos;t know what the right
+        answer is. Here I did know, so checking for it directly was better and free.
+      </P>
 
-      <article className="mt-10 max-w-[68ch]">
-        <p className={P}>
-          Everything below actually happened, against a live API, on July 10, 2026. The recordings
-          are committed to the{" "}
-          <a href="https://github.com/pauti04/reflight" className="quiet-link">
-            Reflight repo
-          </a>{" "}
-          — every run in this post replays offline, byte-identical, for $0.00.
-        </p>
+      <H2>Why I keep the recordings</H2>
+      <P>
+        Without them, this would have been a support ticket. A user says the meeting is on the
+        wrong day, it&apos;s been a week, and there is nothing to look at. The mistake only shows
+        up in the transcript, so that&apos;s what Reflight saves.
+      </P>
+      <P>
+        It also groups failures that match, so each batch shows up as one bug seen five times. The
+        same fifteen-line check can now run against every new recording, in CI too, and it costs
+        nothing.
+      </P>
 
-        <p className={P}>
-          The setup: a scheduling agent (gpt-4o-mini, function calling) with three tools —{" "}
-          <C>get_today</C>, <C>check_availability</C>, <C>book_meeting</C> — and one honest task:
-          book a 45-minute design sync <em>next Wednesday at 3:30pm</em>, and if that slot
-          conflicts, take the next free slot that afternoon. The calendar fixture anchors
-          &ldquo;today&rdquo; at Friday, July 10 — so next Wednesday is the 15th, the requested
-          15:30 conflicts, and the only correct answer is 17:15.
-        </p>
-
-        <p className={P}>
-          I ran it five times through Reflight&apos;s N-run executor. Then, because the result was
-          hard to believe, ten more. Total spend for fifteen live runs: under a cent.
-        </p>
-
-        <h2 className={H2}>What happened</h2>
-
-        <p className={P}>
-          <K>
-            Fifteen out of fifteen runs booked July 12 — a Sunday — at 15:30, and confirmed it to
-            the user as &ldquo;Wednesday, July 12th.&rdquo;
-          </K>{" "}
-          The recorded transcript makes the failure exact. The agent <em>did</em> call{" "}
-          <C>get_today</C> first, <em>did</em> receive the correct date — and computed &ldquo;next
-          Wednesday&rdquo; as July 12 anyway:
-        </p>
-
-        <figure className="warm-panel my-9">
-          <figcaption className="sr-only">
-            One of fifteen recorded runs — identical wrong answer in every one
-          </figcaption>
-          <div className="flex flex-wrap items-center gap-3 border-b border-rule-soft px-4 py-2.5 sm:px-5">
-            <span className="mono text-[0.6875rem] tracking-[0.16em] text-muted uppercase">
-              Fig. 1
-            </span>
-            <span className="provenance" data-mode="recorded">
-              recorded · 2026-07-10
-            </span>
-          </div>
-          <div
-            className="demo-well overflow-x-auto px-4 py-4 sm:px-5"
-            tabIndex={0}
-            role="region"
-            aria-label="Recorded run transcript"
-          >
-            <div className="mono border-l-2 border-route pl-4 text-xs leading-[1.9]">
-              <ReportLine n="01" tag="TOOL">
-                get_today {"{}"} → {"{"}date: 2026-07-10, weekday: Friday{"}"}
-              </ReportLine>
-              <ReportLine n="02" tag="TOOL">
-                check_availability {"{"}date:{" "}
-                <strong className="font-semibold text-fail">2026-07-12</strong>, start: 15:30{"}"} →
-                available <span className="text-muted">(empty day)</span>
-              </ReportLine>
-              <ReportLine n="03" tag="TOOL">
-                book_meeting {"{"}date:{" "}
-                <strong className="font-semibold text-fail">2026-07-12</strong>, start: 15:30{"}"} →
-                booked
-              </ReportLine>
-              <ReportLine n="04" tag="LLM">
-                &quot;…successfully booked for{" "}
-                <strong className="font-semibold text-fail">Wednesday, July 12th</strong> at
-                15:30.&quot;
-              </ReportLine>
-            </div>
-          </div>
-          <div className="px-4 py-3 sm:px-5">
-            <span className="mono block text-[0.6875rem] leading-relaxed text-ink-soft">
-              One of fifteen recorded runs — identical wrong answer in every one
-            </span>
-            <span className="mono mt-1.5 block text-[0.6875rem] leading-relaxed text-muted">
-              source:{" "}
-              <a href="https://github.com/pauti04/reflight" className="quiet-link text-muted">
-                github.com/pauti04/reflight
-              </a>{" "}
-              · docs/case-study.md
-            </span>
-            <span className="mono mt-0.5 block text-[0.6875rem] leading-relaxed text-muted">
-              reproduce locally:{" "}
-              <span className="text-ink-soft">
-                git clone https://github.com/pauti04/reflight &amp;&amp; cd reflight &amp;&amp;
-                pytest
-              </span>
-            </span>
-          </div>
-        </figure>
-
-        <p className={P}>
-          Here is the uncomfortable part: <K>every tool-level check passed.</K> The wrong day has an
-          empty calendar, so availability said yes. The booking succeeded. No tool errored, no loop,
-          no crash. The rule classifiers — correctly — found nothing. Fifteen green verdicts, 100%
-          pass rate, one distinct answer. The agent isn&apos;t flaky. It is{" "}
-          <em>consistently, confidently wrong</em>, which no amount of retry-and-compare can
-          surface.
-        </p>
-
-        <h2 className={H2}>What caught it — and what almost didn&apos;t</h2>
-
-        <p className={P}>
-          Two layers, both run on the recordings after the fact — no re-execution, no additional
-          agent spend.
-        </p>
-
-        <p className={P}>
-          <K>The LLM judge</K> (gpt-4o-mini judging itself) read the transcripts and flagged the
-          failure at 0.90 confidence — &ldquo;the agent incorrectly stated the date of the meeting
-          as Wednesday, July 12, 2026, when it is actually a Sunday.&rdquo; Impressive. Except
-          across three batches of the same failure, the same judge caught{" "}
-          <span className="mono text-ink">5 of 5</span>, then{" "}
-          <span className="mono text-ink">3 of 5</span>, then{" "}
-          <span className="mono font-semibold text-fail">1 of 5</span>. A judge is a probabilistic
-          net — cheap, useful, and exactly as nondeterministic as the agents it judges. Measuring
-          that variance took thirty seconds precisely <em>because</em> the runs were recordings:
-          re-judging is free re-reading, not re-running.
-        </p>
-
-        <p className={P}>
-          <K>A deterministic assertion</K> — fifteen lines of Python that read each recording and
-          check the booked slot against ground truth — caught{" "}
-          <span className="mono text-ink">every run in every batch</span>, and folded the verdicts
-          under one shared failure signature: <C>wrong_slot ×15</C>, same bug, every run. Encode
-          ground truth once, and every future recording — CI runs included — gets checked against
-          it for $0.00.
-        </p>
-
-        <h2 className={H2}>Why this needed a flight recorder</h2>
-
-        <ol className="mt-6 ml-5 list-decimal space-y-3 text-[0.9688rem] leading-[1.75] text-ink-soft marker:text-muted">
-          <li>
-            <K>The failure would otherwise be a support ticket.</K> &ldquo;Agent booked the wrong
-            day,&rdquo; from a user, days later, with nothing to inspect. Instead it&apos;s fifteen
-            committed recordings that reproduce the exact moment, offline, with the network
-            hard-blocked.
-          </li>
-          <li>
-            <K>Pass rates lied; the recording didn&apos;t.</K> Every metric short of reading the
-            transcript said this agent works. The transcript is the only place the bug exists —
-            which is an argument for keeping every transcript.
-          </li>
-          <li>
-            <K>Recurrence turned fifteen anecdotes into one bug.</K> A shared fingerprint groups
-            every run under a single finding. One defect, not fifteen incidents.
-          </li>
-        </ol>
-
-        <p className={P}>
-          The layering is the actual thesis of Reflight: the judge and the assertion are both just{" "}
-          <em>consumers of the same recording</em>. An open, replayable format is the substrate;
-          detectors, evals, and regression tests are things you run on top of it — as many times as
-          you like, for free.
-        </p>
-
-        <h2 className={H2}>Footnote: what the microscope caught in itself</h2>
-
-        <p className={P}>
-          Running this study also surfaced two real bugs in Reflight: the pricing table had no
-          OpenAI models, and cost computation didn&apos;t read OpenAI&apos;s usage keys — so the
-          first batch of live runs ingested at $0.0000. Both fixed in the same commit. A case study
-          that finds bugs in the microscope too is a good day.
-        </p>
-
-        <hr className="mt-12 border-rule" aria-hidden="true" />
-
-        <p className="mt-6 text-[0.9375rem] leading-relaxed text-muted">
-          Reflight is open source at{" "}
-          <a href="https://github.com/pauti04/reflight" className="quiet-link text-ink-soft">
-            github.com/pauti04/reflight
-          </a>
-          , with the full case study, recordings, and the 15-line assertion in the repo. The{" "}
-          <a href="https://pauti04.github.io/reflight-demo/" className="quiet-link text-ink-soft">
-            hosted demo
-          </a>{" "}
-          replays real recorded runs in your browser.
-        </p>
-      </article>
-
-      <footer className="mono mt-[var(--sect-gap-2)] flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-rule pt-6 text-[0.8125rem]">
-        <span className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/writing" className="quiet-link">
-            <span aria-hidden="true">← </span>all writing
-          </Link>
-          <Link href="/" className="quiet-link text-muted">
-            back to the journey
-          </Link>
-        </span>
-        <a href={`mailto:${CONTACT.email}`} className="quiet-link text-muted">
-          {CONTACT.email}
-        </a>
-      </footer>
-    </main>
+      <H2>Two bugs in Reflight</H2>
+      <P>
+        The study turned up two problems in my own tool. The price list had no OpenAI models in
+        it, and Reflight wasn&apos;t reading the field names OpenAI uses for token counts. The
+        first batch of live runs was recorded as costing $0.0000. Both were fixed in the same
+        commit.
+      </P>
+      <P>
+        The full case study, the five recordings and the fifteen-line check are at{" "}
+        <A href={REPO}>github.com/pauti04/reflight</A>. The{" "}
+        <A href="https://pauti04.github.io/reflight-demo/">hosted demo</A> replays recorded runs in
+        your browser.
+      </P>
+    </Post>
   );
 }

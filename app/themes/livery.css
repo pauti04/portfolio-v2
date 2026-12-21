@@ -1,0 +1,106 @@
+/* ---------------------------------------------------------------------------
+   LIVERY
+
+   The site is built on colour, the way an aircraft is painted: a sky ground,
+   navy ink, and large flat plates. The accent is the mint of the land on the
+   globe.
+
+   One set of token names, four sets of values. Every component is written
+   against the names, so putting a class on a section repaints all of it:
+
+     :root         sky ground, navy ink
+     .on-plate     navy ink on a project's colour (lib/projectColors.ts)
+     .demo-well    the dark screen a demo or a code sample runs in
+     .on-cobalt    the journey
+     .on-accent    the contact section
+
+   --ink, --ink-soft and --muted all carry text. --route carries text and
+   lines. --accent is for fills and thick strokes, and never for small text on sky.
+--------------------------------------------------------------------------- */
+
+:root {
+  --font-display: var(--ff-display);
+  --font-body: var(--ff-gothic);
+  --font-mono: var(--ff-plex-mono);
+
+  --navy: #0b1533;
+  --cobalt: #2346e6;
+  --accent: #6fe7b8;
+
+  /* the globe: ocean and land, lit from the top left */
+  --sea-lit: #2f8fe0;
+  --sea-deep: #123f8f;
+  --land-lit: #a6f0cf;
+  --land-deep: #3fb58c;
+
+  --sky-high: #a9c7f5;
+  --ground: #c8daf6;
+  --ground-deep: #b5cdf3;
+  --panel: #e7effd;
+  --ink: var(--navy);
+  --ink-soft: #26345c;
+  --muted: #3b4a73;
+  --rule: #8eaadb;
+  --rule-soft: #abc3ec;
+  --route: #1d3bd8;
+
+  --pass: var(--ink);
+  --running: var(--route);
+  --fail: #a50f2b;
+}
+
+.on-plate {
+  --ground: var(--proj);
+  --ink: var(--navy);
+  --ink-soft: #17224a;
+  --muted: #1f2b52;
+  --rule: rgb(11 21 51 / 0.32);
+  --rule-soft: rgb(11 21 51 / 0.18);
+  --route: var(--navy);
+  background-color: var(--proj);
+  color: var(--ink);
+}
+
+.demo-well {
+  --ground: #0d1737;
+  --ground-deep: #0a112a;
+  --panel: #1d2a58;
+  --ink: #f3f7ff;
+  --ink-soft: #c9d5f3;
+  --muted: #9dacd6;
+  --rule: #34447a;
+  --rule-soft: #212e5c;
+  --route: #8ff0c8;
+  --pass: var(--ink);
+  --running: var(--proj, var(--route));
+  --fail: #ff93a3;
+  background-color: var(--ground);
+  color: var(--ink);
+}
+
+.on-cobalt {
+  --ground: var(--cobalt);
+  --ground-deep: #1c3acb;
+  --panel: #2c4fea;
+  --ink: #ffffff;
+  --ink-soft: #e4ebff;
+  --muted: #d3deff;
+  --rule: #6a86f6;
+  --rule-soft: #4a69f0;
+  --route: #ffffff;
+  background-color: var(--ground);
+  color: var(--ink);
+  font-weight: 450; /* light text on colour reads thinner than it is */
+}
+
+.on-accent {
+  --ground: var(--accent);
+  --ink: var(--navy);
+  --ink-soft: #17224a;
+  --muted: #1f2b52;
+  --rule: rgb(11 21 51 / 0.38);
+  --rule-soft: rgb(11 21 51 / 0.2);
+  --route: var(--navy);
+  background-color: var(--ground);
+  color: var(--ink);
+}

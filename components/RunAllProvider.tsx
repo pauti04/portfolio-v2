@@ -65,10 +65,7 @@ const RunAllContext = createContext<Ctx | null>(null);
  * state; the utilities here add the pressed state on top, and undo it while
  * the control is disabled. Focus-visible is the site-wide --route ring.
  */
-export const RUN_CONTROL_CLASS =
-  "run-control cursor-pointer select-none transition-[border-color,color,background-color,transform] duration-150 " +
-  "active:translate-y-px active:bg-panel " +
-  "disabled:cursor-default disabled:active:translate-y-0 disabled:active:bg-transparent";
+export const RUN_CONTROL_CLASS = "run-control";
 
 export function useChecks(): Ctx {
   const ctx = useContext(RunAllContext);
@@ -189,7 +186,7 @@ export default function RunAllProvider({ children }: { children: ReactNode }) {
           ]);
         }
         announce(
-          `${idOf(slug)} ${nameOf(slug)}: ${result.pass ? "pass" : "fail"} — ${result.summary}`,
+          `${idOf(slug)} ${nameOf(slug)}: ${result.pass ? "pass" : "fail"}. ${result.summary}`,
         );
       } catch {
         setStates((s) => ({
@@ -200,7 +197,7 @@ export default function RunAllProvider({ children }: { children: ReactNode }) {
           ...statesRef.current,
           [slug]: { ...statesRef.current[slug], status: "fail" },
         };
-        announce(`${idOf(slug)} ${nameOf(slug)}: fail — check did not complete`);
+        announce(`${idOf(slug)} ${nameOf(slug)}: fail. The check did not complete`);
       }
     },
     [announce, lite],
@@ -230,7 +227,7 @@ export default function RunAllProvider({ children }: { children: ReactNode }) {
 
   const copySummary = useCallback(async () => {
     const lines = [
-      "Parth Auti — verification summary",
+      "Parth Auti, verification summary",
       `page built and pre-verified: ${buildData.builtAt}`,
       `checks passing: ${
         CHECK_SLUGS.filter((s) => statesRef.current[s].status === "pass").length
@@ -239,7 +236,7 @@ export default function RunAllProvider({ children }: { children: ReactNode }) {
       ...CLAIMS.map((c) => {
         const st = statesRef.current[c.slug];
         const r = st.result;
-        return `${st.status === "pass" ? "PASS" : st.status === "fail" ? "FAIL" : st.status.toUpperCase()}  ${c.id}  ${c.name} — ${r ? r.summary : "not run"}`;
+        return `${st.status === "pass" ? "PASS" : st.status === "fail" ? "FAIL" : st.status.toUpperCase()}  ${c.id}  ${c.name}: ${r ? r.summary : "not run"}`;
       }),
       "",
       ...observations.map(

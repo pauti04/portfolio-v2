@@ -1,0 +1,97 @@
+{
+  "fetchedAt": "2026-12-21T23:38:38.150Z",
+  "repos": [
+    {
+      "slug": "reflight",
+      "commits": 51,
+      "lastCommit": {
+        "sha": "7394e6d",
+        "date": "2026-08-11"
+      },
+      "release": null
+    },
+    {
+      "slug": "chaincheck",
+      "commits": 65,
+      "lastCommit": {
+        "sha": "2054ee1",
+        "date": "2026-06-10"
+      },
+      "release": {
+        "label": "PyPI 0.6.0",
+        "href": "https://pypi.org/project/chaincheck/0.6.0/",
+        "date": "2026-05-07"
+      }
+    },
+    {
+      "slug": "chaincheck-action",
+      "commits": 10,
+      "lastCommit": {
+        "sha": "53ca15f",
+        "date": "2026-05-18"
+      },
+      "release": {
+        "label": "v1.5",
+        "href": "https://github.com/pauti04/chaincheck-action/tree/v1.5",
+        "date": null
+      }
+    },
+    {
+      "slug": "bourse",
+      "commits": 11,
+      "lastCommit": {
+        "sha": "a3e5f39",
+        "date": "2026-08-21"
+      },
+      "release": {
+        "label": "v0.2.0",
+        "href": "https://github.com/pauti04/bourse/tree/v0.2.0",
+        "date": null
+      }
+    },
+    {
+      "slug": "netpulse",
+      "commits": 79,
+      "lastCommit": {
+        "sha": "f8ff75b",
+        "date": "2026-06-05"
+      },
+      "release": {
+        "label": "v0.2.0",
+        "href": "https://github.com/pauti04/netpulse/tree/v0.2.0",
+        "date": null
+      }
+    },
+    {
+      "slug": "costdna",
+      "commits": 97,
+      "lastCommit": {
+        "sha": "ab2bef3",
+        "date": "2026-08-12"
+      },
+      "release": {
+        "label": "v0.3.0",
+        "href": "https://github.com/pauti04/CostDNA/tree/v0.3.0",
+        "date": null
+      }
+    },
+    {
+      "slug": "dispatch",
+      "commits": 20,
+      "lastCommit": {
+        "sha": "639de8e",
+        "date": "2026-08-16"
+      },
+      "release": null
+    },
+    {
+      "slug": "rasoibot",
+      "commits": 14,
+      "lastCommit": {
+        "sha": "33aa977",
+        "date": "2026-05-18"
+      },
+      "release": null
+    }
+  ]
+}

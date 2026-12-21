@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // ---------------------------------------------------------------------------
-// Smoke suite for NINE THOUSAND MILES.
+// Smoke suite for the site.
 //
 // The acceptance contract, in order of the page:
 //   1. the opening screen answers who / what / when with no interaction and no
@@ -156,13 +156,161 @@ test.describe("routes", () => {
     ).toBeVisible();
   });
 
-  test("both writeups render", async ({ page }) => {
-    await page.goto("/writing/fifteen-green-runs");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(/sunday/i);
+  for (const [slug, title] of [
+    ["bourse-group-commit", /8,000 times longer/],
+    ["costdna-label-leakage", /97% to 6\.9%/],
+    ["chaincheck-nli-prefilter", /19× faster/],
+    ["fifteen-green-runs", /sunday/i],
+    ["netpulse-rpki-lookup", /33 dictionary lookups/],
+  ] as const) {
+    test(`/writing/${slug} renders and is listed`, async ({ page }) => {
+      await page.goto("/writing");
+      await expect(page.locator(`main a[href*="/writing/${slug}"]`).first()).toBeVisible();
+      await page.goto(`/writing/${slug}`);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
+    });
+  }
 
-    await page.goto("/writing/netpulse-rpki-trie");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      /patricia trie/i,
-    );
+  test("the project index jumps to each project", async ({ page }) => {
+    await page.goto("/");
+    const links = page.getByRole("navigation", { name: "Projects" }).getByRole("link");
+    await expect(links).toHaveCount(8);
+    for (const href of await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")!))) {
+      await expect(page.locator(href)).toHaveCount(1);
+    }
+    await links.filter({ hasText: "NetPulse" }).click();
+    await expect(page.locator("#stop-netpulse")).toBeInViewport();
   });
+
+  test("project cards link to their write-up, and posts lead to the next", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#stop-bourse").getByRole("link", { name: "Read the write-up" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/8,000 times longer/);
+    await page.getByRole("link", { name: /^Next post/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/97% to 6\.9%/);
+  });
+
+  test("the old NetPulse address forwards to the corrected post", async ({ page }) => {
+    await page.goto("/writing/netpulse-rpki-trie");
+    await page.waitForURL(/netpulse-rpki-lookup/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/33 dictionary lookups/);
+  });
+
+  test("/proof lists every number with a link to its source", async ({ page }) => {
+    await page.goto("/proof");
+    const rows = page.locator("section[id] li");
+    const n = await rows.count();
+    expect(n).toBeGreaterThan(25);
+    await expect(page.locator("header")).toContainText(`${n} project numbers`);
+    for (let i = 0; i < n; i++) {
+      await expect(rows.nth(i).getByRole("link")).toHaveAttribute("href", /^https:\/\//);
+    }
+  });
+});
+
+test.describe("the homepage extras", () => {
+  test("Now strip and receipts table are in the static markup, with dates", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("section[aria-labelledby='now-title'] time").first()).toHaveText(
+      /^\d{4}-\d\d-\d\d$/,
+    );
+    await expect(page.locator("#receipts tbody tr")).toHaveCount(8);
+    await expect(page.locator("#receipts time")).toHaveText(/^\d{4}-\d\d-\d\d$/);
+  });
+});
+
+test.describe("the globe", () => {
+  const route = (page: import("@playwright/test").Page, scope: string) =>
+    page.locator(`${scope} .globe-route`).getAttribute("d");
+
+  test("the route is drawn without JavaScript", async ({ browser }) => {
+    const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+    await page.goto("/");
+    expect((await route(page, "header"))!.length).toBeGreaterThan(200);
+    await page.context().close();
+  });
+
+  test("a city button turns it there, and pressing again turns it back", async ({ page }) => {
+    await page.goto("/");
+    const before = await route(page, "header");
+    const city = page.getByRole("button", { name: "Charlotte", exact: true });
+    await city.click();
+    await expect(city).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("header")).toContainText("Charlotte, North Carolina, USA");
+    await expect.poll(() => route(page, "header")).not.toBe(before);
+    await city.click();
+    await expect(city).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => route(page, "header")).toBe(before);
+  });
+
+  test("the one beside the journey follows the page down, and keeps still on request", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const jump = (id: string) =>
+      page.evaluate(
+        (i) => document.getElementById(i)!.scrollIntoView({ block: "start", behavior: "instant" }),
+        id,
+      );
+    await page.goto("/");
+    await jump("chapter-pune");
+    await expect.poll(() => route(page, "#journey")).toBe("");
+    await jump("chapter-charlotte");
+    await expect.poll(async () => (await route(page, "#journey"))!.length).toBeGreaterThan(200);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    const still = await route(page, "#journey");
+    await jump("chapter-pune");
+    await page.waitForTimeout(300);
+    expect(await route(page, "#journey")).toBe(still);
+  });
+});
+
+test("a post opens from the homepage list and the nav brings you back", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".post-row").first().scrollIntoViewIfNeeded();
+  const newest = page.locator(".post-row a").first();
+  const href = (await newest.getAttribute("href"))!;
+  await newest.click();
+  await expect(page).toHaveURL(new RegExp(href), { timeout: 8000 });
+  await expect(page.locator(".post-title")).toBeVisible();
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: /home/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Parth Auti");
+});
+
+test("nothing runs off the side at in-between widths", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [640, 767, 768, 900, 975, 1023, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [page_, nav] = await page.evaluate(() => {
+      const bar = document.querySelector(".site-nav")!;
+      const doc = document.documentElement;
+      return [doc.scrollWidth - doc.clientWidth, bar.scrollWidth - bar.clientWidth];
+    });
+    expect([width, page_, nav]).toEqual([width, 0, 0]);
+  }
+});
+
+test.describe("small screens", () => {
+  for (const path of [
+    "/",
+    "/cv",
+    "/proof",
+    "/writing",
+    "/writing/bourse-group-commit",
+    "/writing/costdna-label-leakage",
+    "/writing/chaincheck-nli-prefilter",
+    "/writing/fifteen-green-runs",
+    "/writing/netpulse-rpki-lookup",
+  ]) {
+    test(`${path} doesn't scroll sideways at 360px`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto(path);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBe(0);
+    });
+  }
 });

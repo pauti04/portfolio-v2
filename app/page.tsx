@@ -1,25 +1,28 @@
 // ----------------------------------------------------------------------------
-// NINE THOUSAND MILES — the whole journey, on one line.
+// The homepage: who, the eight projects with their demos, the posts, the road
+// from Pune to Charlotte, and how to get in touch.
 //
-// Pune → 362 mi → Manipal → 8,720 mi → Charlotte, and the things he built
-// getting harder the further he went. The eight demos still run; they are
-// planted where and when they were made.
-//
-// Every fact on this page comes from lib/journey.ts (which reads app/cv/
-// resume.ts), lib/claims.ts, or lib/verification.json. Nothing is authored
-// here except the connective tissue between them.
+// Every fact comes from lib/journey.ts (which reads app/cv/resume.ts),
+// lib/claims.ts or lib/verification.json.
 // ----------------------------------------------------------------------------
 
 import Link from "next/link";
+import type { ComponentType } from "react";
 
 import Colophon from "@/components/Colophon";
+import NowStrip from "@/components/NowStrip";
+import PageTransition from "@/components/PageTransition";
+import PostList from "@/components/writing/PostList";
+import ProjectIndex from "@/components/ProjectIndex";
+import Receipts from "@/components/Receipts";
 import RunAllProvider from "@/components/RunAllProvider";
 import StatusStrip from "@/components/StatusStrip";
 import Chapter from "@/components/journey/Chapter";
 import DistanceMarker from "@/components/journey/DistanceMarker";
 import Enter from "@/components/journey/Enter";
 import ProjectStop from "@/components/journey/ProjectStop";
-import RouteMasthead from "@/components/journey/RouteMasthead";
+import JourneyGlobe from "@/components/journey/JourneyGlobe";
+import RouteGlobe from "@/components/journey/RouteGlobe";
 import RouteSpine from "@/components/journey/RouteSpine";
 import RunAll from "@/components/journey/RunAll";
 
@@ -32,266 +35,127 @@ import ChainCheckCheck from "@/components/checks/chaincheck";
 import ChainCheckActionCheck from "@/components/checks/chaincheck-action";
 import RasoiBotCheck from "@/components/checks/rasoibot";
 
-import { CONTACT, DOES_NOT_CLAIM } from "@/lib/claims";
+import { CONTACT, DOES_NOT_CLAIM, type CheckSlug } from "@/lib/claims";
 import { JOURNEY, LEGS, chapterById } from "@/lib/journey";
 import { CONTACT as CV_CONTACT, LOOKING_FOR } from "@/app/cv/resume";
-import verification from "@/lib/verification.json";
 
-const builtAt = (verification as { builtAt: string }).builtAt;
-const builtStamp = `${builtAt.replace("T", " ").slice(0, 16)} UTC`;
 
 const pune = chapterById("pune");
 const manipal = chapterById("manipal");
 const charlotte = chapterById("charlotte");
 
-// ---------------------------------------------------------------------------
-// Opening — name, one sentence, the route, and the availability answer, all
-// present in the markup before a single frame of animation runs.
-//
-// Natural height, not a forced viewport: the fold ends where the words end,
-// and the work begins one section-gap later on every screen.
-// ---------------------------------------------------------------------------
-
 function Opening() {
   return (
-    <header className="pt-24 sm:pt-32">
-      <p className="eyebrow">Software engineer, systems and ML</p>
+    <header className="sky">
+      <div className="wrap hero">
+        <div className="min-w-0">
+          <h1 className="city-type hero-name">{CONTACT.name}</h1>
 
-      <h1 className="city-type mt-6 text-[clamp(3.25rem,12vw,9rem)]">
-        {CONTACT.name}
-      </h1>
+          <p className="head-type mt-8 max-w-[24ch] text-[clamp(1.5rem,2.7vw,2.5rem)]">
+            Software engineer. Eight systems, each with a demo you can run right here.
+          </p>
 
-      <p className="mt-8 max-w-[26ch] text-[clamp(1.375rem,4.4vw,2.125rem)] leading-[1.22] text-ink">
-        <span className="text-route">Eight systems</span> that run, and every
-        one of them runs right here.
-      </p>
+          <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-ink-soft">
+            Most of my work is AI agent reliability and applied ML. There is a flight recorder for
+            agents here, a matching engine, and a detector on the live global BGP feed. Each runs
+            live where it can and from a labelled recording where it can&apos;t.
+          </p>
 
-      {/* the route, drawn: the same three nodes the social card carries */}
-      <RouteMasthead className="mt-8" />
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a className="btn" href="#work">
+              See the work
+            </a>
+            <StatusStrip />
+          </div>
 
-      {/* the receipt for that sentence — same data the Arrival reads */}
-      <div className="mt-5">
-        <StatusStrip />
-      </div>
-
-      <p className="mt-6 max-w-[54ch] text-[1.0625rem] leading-relaxed text-ink-soft">
-        Most of my work is AI agent reliability and applied ML. There is a
-        flight recorder for agents here, a matching engine, and a detector on
-        the live global BGP feed. Each runs live where it can and from a
-        labelled recording where it can&apos;t.
-      </p>
-
-      <p className="mono mt-9 max-w-[46ch] text-[0.8125rem] leading-relaxed text-ink-soft">
-        {CONTACT.monoLine}
-      </p>
-
-      <nav
-        aria-label="contact and elsewhere"
-        className="mono mt-5 flex flex-wrap items-center gap-x-7 gap-y-3 text-[0.8125rem]"
-      >
-        <a className="quiet-link" href={`mailto:${CONTACT.email}`}>
-          {CONTACT.email}
-        </a>
-        <a className="quiet-link" href={CONTACT.github}>
-          github.com/pauti04
-        </a>
-        <Link className="quiet-link" href="/cv">
-          cv
-        </Link>
-        <Link className="quiet-link" href="/writing">
-          writing
-        </Link>
-      </nav>
-
-      <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-4 sm:mt-14">
-        <a
-          className="group mono inline-flex items-center gap-2 rounded-full border border-rule px-4 py-2 text-[0.8125rem] text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink-soft active:translate-y-px active:bg-panel"
-          href="#work"
-        >
-          Start with the work{" "}
-          <span
-            aria-hidden="true"
-            className="transition-transform duration-150 group-hover:translate-y-0.5"
+          <p className="mt-10 max-w-[48ch] font-bold text-ink">{CONTACT.monoLine}</p>
+          <nav
+            aria-label="contact and elsewhere"
+            className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2"
           >
-            ↓
-          </span>
-        </a>
-        <a
-          className="quiet-link mono text-[0.8125rem] tracking-[0.14em] text-muted"
-          href="#journey"
-        >
-          <span aria-hidden="true">{JOURNEY.route}</span>
-          <span className="sr-only">{JOURNEY.routeSpoken}</span>
-        </a>
+            <a className="quiet-link" href={`mailto:${CONTACT.email}`}>
+              {CONTACT.email}
+            </a>
+            <a className="quiet-link" href={CONTACT.github}>
+              github.com/pauti04
+            </a>
+            <Link className="quiet-link" href="/cv">
+              CV
+            </Link>
+            <Link className="quiet-link" href="/writing">
+              Writing
+            </Link>
+            <Link className="quiet-link" href="/proof">
+              Proof
+            </Link>
+          </nav>
+        </div>
+
+        <RouteGlobe className="hero-globe" />
       </div>
     </header>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Arrival — December 2026, what he wants, how to reach him, one honest note.
+// The work, in page order: flagship first, each one running.
 // ---------------------------------------------------------------------------
 
-function Arrival() {
-  return (
-    <section
-      id="arrival"
-      aria-labelledby="arrival-title"
-      className="scroll-mt-16 border-t border-rule py-24 sm:py-32"
-    >
-      <Enter className="on-rail on-rail-marker" style={{ "--node-top": "0.1rem" }}>
-        <p className="eyebrow">Arrival</p>
-        <div className="sect-head mt-6">
-          <span aria-hidden="true" className="sect-index">03</span>
-          <h2
-            id="arrival-title"
-            className="city-type min-w-0 text-[clamp(2.75rem,10vw,5.5rem)]"
-          >
-            December 2026
-          </h2>
-          <span aria-hidden="true" className="sect-rule" />
-        </div>
-        <div aria-hidden="true" className="ticks mt-3" />
-        <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
-          I graduate from UNC Charlotte then, and I&apos;m looking for the next place
-          to build things and measure them.
-        </p>
-      </Enter>
-
-      <Enter delay={0.06} className="mt-12 sm:mt-14">
-        <h3 className="eyebrow">Looking for</h3>
-        <ul className="mt-6 max-w-[62ch] space-y-3">
-          {LOOKING_FOR.map((line) => (
-            <li key={line} className="flex gap-3 text-[1rem] leading-relaxed text-ink-soft">
-              <span aria-hidden="true" className="mt-[0.62em] h-px w-4 flex-none bg-rule" />
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-      </Enter>
-
-      <Enter delay={0.1} className="mt-12 sm:mt-14">
-        <h3 className="eyebrow">Get in touch</h3>
-        <div className="mt-6 flex flex-col gap-4">
-          <a
-            className="quiet-link city-type text-[clamp(1.5rem,5vw,2.5rem)]"
-            href={`mailto:${CONTACT.email}`}
-          >
-            {CONTACT.email}
-          </a>
-          <a
-            className="quiet-link city-type text-[clamp(1.5rem,5vw,2.5rem)]"
-            href={CONTACT.github}
-          >
-            github.com/pauti04
-          </a>
-        </div>
-        <p className="mono mt-6 text-[0.8125rem] text-muted">
-          {CV_CONTACT.location}
-          <span aria-hidden="true"> · </span>
-          <Link className="quiet-link text-muted" href="/cv">
-            full cv
-          </Link>
-          <span aria-hidden="true"> · </span>
-          <Link className="quiet-link text-muted" href="/writing">
-            writing
-          </Link>
-        </p>
-      </Enter>
-
-      <Enter delay={0.14} className="mt-12 sm:mt-14">
-        <h3 className="eyebrow">Every demo above runs</h3>
-        <p className="mt-5 max-w-[56ch] text-[0.9375rem] leading-relaxed text-ink-soft">
-          Every figure on this page was checked when the site was built, before
-          you touched anything. Run the demos yourself and those build numbers
-          are replaced with ones from your own machine.
-        </p>
-        <div className="mt-6">
-          <RunAll />
-        </div>
-      </Enter>
-
-      <Enter delay={0.18} variant="fade" className="mt-12 border-t border-rule pt-8 sm:mt-14">
-        <p className="max-w-[64ch] text-[0.875rem] leading-relaxed text-muted">
-          <span className="text-ink-soft">What this page does not claim:</span>{" "}
-          {DOES_NOT_CLAIM[0]} {DOES_NOT_CLAIM[1]} {DOES_NOT_CLAIM[3]}
-        </p>
-        <p className="mono mt-8 text-[0.75rem] tracking-[0.16em] text-muted uppercase">
-          Built and verified {builtStamp}.{" "}
-          {JOURNEY.distanceNote}
-        </p>
-      </Enter>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// The work — the bulk of the page. Flagship first, weakest last, each one
-// running. No route line here; these stand on their own.
-// ---------------------------------------------------------------------------
+const DEMOS: { slug: CheckSlug; Demo: ComponentType; wide?: boolean; companion?: boolean }[] = [
+  { slug: "reflight", Demo: ReflightCheck, wide: true },
+  { slug: "chaincheck", Demo: ChainCheckCheck },
+  { slug: "chaincheck-action", Demo: ChainCheckActionCheck, companion: true },
+  { slug: "bourse", Demo: BourseCheck, wide: true },
+  { slug: "netpulse", Demo: NetPulseCheck },
+  { slug: "costdna", Demo: CostDNACheck, wide: true },
+  { slug: "dispatch", Demo: DispatchCheck },
+  { slug: "rasoibot", Demo: RasoiBotCheck },
+];
 
 function Work() {
   return (
-    <section
-      id="work"
-      aria-labelledby="work-title"
-      className="scroll-mt-16 pt-24 sm:pt-32"
-    >
-      <p className="eyebrow">The work</p>
-      <div className="sect-head mt-4">
-        <span aria-hidden="true" className="sect-index">01</span>
-        <h2
-          id="work-title"
-          className="city-type min-w-0 text-[clamp(2.25rem,7vw,4rem)]"
-        >
-          Eight systems
-        </h2>
-        <span aria-hidden="true" className="sect-rule" />
-      </div>
-      <div aria-hidden="true" className="ticks mt-3" />
-      <p className="mt-6 max-w-[58ch] text-[1.0625rem] leading-relaxed text-ink-soft">
-        Every one of them executes on this page. The figures below were measured
-        when the site was built. Press <span className="text-ink">run it</span> on
-        any of them and they&apos;re replaced by numbers from your own machine.
+    <section id="work" aria-labelledby="work-title" className="wrap scroll-mt-16 pt-24 sm:pt-36">
+      <h2 id="work-title" className="city-type section-title">
+        Eight systems
+      </h2>
+      <p className="mt-6 max-w-[56ch] text-lg leading-relaxed text-ink-soft sm:text-xl">
+        The headline numbers come from each project&apos;s own repo, and{" "}
+        <Link className="quiet-link" href="/proof">
+          every one links to its source
+        </Link>
+        . The demos were checked when the site was built. Press{" "}
+        <span className="font-bold text-ink">Run it</span> to check one yourself.
       </p>
 
-      <ProjectStop slug="reflight" onRail={false}>
-        <ReflightCheck />
-      </ProjectStop>
+      <ProjectIndex slugs={DEMOS.map((d) => d.slug)} />
 
-      <ProjectStop slug="chaincheck" onRail={false}>
-        <ChainCheckCheck />
-      </ProjectStop>
-      <ProjectStop slug="chaincheck-action" variant="companion">
-        <ChainCheckActionCheck />
-      </ProjectStop>
+      {DEMOS.map(({ slug, Demo, ...layout }) => (
+        <ProjectStop key={slug} slug={slug} {...layout}>
+          <Demo />
+        </ProjectStop>
+      ))}
 
-      <ProjectStop slug="bourse" onRail={false}>
-        <BourseCheck />
-      </ProjectStop>
+      <Receipts />
+    </section>
+  );
+}
 
-      <ProjectStop slug="netpulse" onRail={false}>
-        <NetPulseCheck />
-      </ProjectStop>
-
-      <ProjectStop slug="costdna" onRail={false}>
-        <CostDNACheck />
-      </ProjectStop>
-
-      <ProjectStop slug="dispatch" onRail={false}>
-        <DispatchCheck />
-      </ProjectStop>
-
-      <ProjectStop slug="rasoibot" onRail={false}>
-        <RasoiBotCheck />
-      </ProjectStop>
+function Writing() {
+  return (
+    <section aria-labelledby="writing-title" className="wrap pt-[var(--sect-gap-3)]">
+      <h2 id="writing-title" className="city-type section-title">
+        Writing
+      </h2>
+      <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-ink-soft sm:text-xl">
+        Things I built, and what I got wrong along the way.
+      </p>
+      <PostList className="mt-10 sm:mt-14" heading="h3" />
     </section>
   );
 }
 
 // ---------------------------------------------------------------------------
-// The road here — one section, self-contained. The route line lives only
-// inside it: Pune → 362 mi → Manipal → 8,720 mi → Charlotte.
+// The road here. The route line is drawn only inside this section.
 // ---------------------------------------------------------------------------
 
 function Journey() {
@@ -299,39 +163,92 @@ function Journey() {
     <section
       id="journey"
       aria-labelledby="journey-title"
-      className="relative scroll-mt-16 pt-24 sm:pt-32"
-      style={{
-        marginLeft: "calc(var(--content-x) * -1)",
-        paddingLeft: "var(--content-x)",
-      }}
+      className="on-cobalt mt-[var(--sect-gap-3)] scroll-mt-0"
     >
-      <RouteSpine />
-
-      <p className="eyebrow">
-        <span aria-hidden="true">{JOURNEY.route}</span>
-        <span className="sr-only">{JOURNEY.routeSpoken}</span>
-      </p>
-      <div className="sect-head mt-4">
-        <span aria-hidden="true" className="sect-index">02</span>
-        <h2
-          id="journey-title"
-          className="city-type min-w-0 text-[clamp(2.25rem,7vw,4rem)]"
-        >
+      <div className="wrap relative pt-24 pb-16 pl-[var(--content-x)] sm:pt-36 sm:pb-24">
+        <RouteSpine />
+        <h2 id="journey-title" className="city-type section-title">
           The road here
         </h2>
-        <span aria-hidden="true" className="sect-rule" />
-      </div>
-      <div aria-hidden="true" className="ticks mt-3" />
-      <p className="mt-6 max-w-[56ch] text-[1.0625rem] leading-relaxed text-ink-soft">
-        Three cities and <span className="text-route">9,083 miles</span>, in the
-        order they happened.
-      </p>
+        <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-ink-soft sm:text-xl">
+          Three cities and <span className="font-bold text-ink">9,083 miles</span>, in the order
+          they happened.
+        </p>
 
-      <Chapter chapter={pune} />
-      <DistanceMarker leg={LEGS[0]} />
-      <Chapter chapter={manipal} />
-      <DistanceMarker leg={LEGS[1]} />
-      <Chapter chapter={charlotte} />
+        <div className="gap-x-16 lg:grid lg:grid-cols-[minmax(0,13fr)_minmax(0,10fr)]">
+          <div className="min-w-0">
+            <Chapter chapter={pune} />
+            <DistanceMarker leg={LEGS[0]} />
+            <Chapter chapter={manipal} />
+            <DistanceMarker leg={LEGS[1]} />
+            <Chapter chapter={charlotte} />
+          </div>
+          <JourneyGlobe className="journey-globe" />
+        </div>
+
+        <p className="meta text-[0.9375rem] text-ink-soft">{JOURNEY.distanceNote}</p>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Arrival: what I'm after and how to reach me.
+// ---------------------------------------------------------------------------
+
+function Arrival() {
+  return (
+    <section id="arrival" aria-labelledby="arrival-title" className="on-accent scroll-mt-0">
+      <div className="wrap py-24 sm:py-36">
+        <Enter>
+          <h2 id="arrival-title" className="city-type section-title">
+            December 2026
+          </h2>
+          <p className="mt-6 max-w-[40ch] text-xl leading-snug text-ink sm:text-2xl">
+            I graduated from UNC Charlotte, and I&apos;m looking for the next place to build things
+            and measure them.
+          </p>
+          <p className="mt-10 sm:mt-14">
+            <a className="mail-link city-type" href={`mailto:${CONTACT.email}`}>
+              {CONTACT.email}
+            </a>
+          </p>
+          <p className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-lg text-ink">
+            <span>{CV_CONTACT.location}</span>
+            <a className="quiet-link" href={CONTACT.github}>
+              github.com/pauti04
+            </a>
+            <Link className="quiet-link" href="/cv">
+              Full CV
+            </Link>
+          </p>
+        </Enter>
+
+        <div className="mt-20 grid gap-x-14 gap-y-12 border-t-2 border-ink pt-8 sm:mt-28 lg:grid-cols-3">
+          <div>
+            <h3 className="head-type text-2xl">Looking for</h3>
+            <ul className="mt-4 space-y-3 leading-relaxed text-ink">
+              {LOOKING_FOR.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="head-type text-2xl">Every demo above runs</h3>
+            <p className="mt-4 mb-6 max-w-[46ch] leading-relaxed text-ink">
+              All eight were checked when the site was built. Run them yourself and those results
+              are replaced with ones from your own machine.
+            </p>
+            <RunAll />
+          </div>
+          <div>
+            <h3 className="head-type text-2xl">What this page does not claim</h3>
+            <p className="mt-4 max-w-[52ch] leading-relaxed text-ink">
+              {DOES_NOT_CLAIM[0]} {DOES_NOT_CLAIM[1]} {DOES_NOT_CLAIM[3]}
+            </p>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -339,12 +256,16 @@ function Journey() {
 export default function Home() {
   return (
     <RunAllProvider>
-      <main className="relative mx-auto w-full max-w-[var(--page-max)] pr-5 pl-[var(--content-x)] sm:pr-10 lg:pr-16">
-        <Opening />
-        <Work />
-        <Journey />
-        <Arrival />
-      </main>
+      <PageTransition>
+        <main>
+          <Opening />
+          <NowStrip />
+          <Work />
+          <Writing />
+          <Journey />
+          <Arrival />
+        </main>
+      </PageTransition>
       <Colophon />
     </RunAllProvider>
   );

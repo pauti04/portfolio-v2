@@ -2,94 +2,44 @@
 @import "./themes/index.css";
 
 /* ---------------------------------------------------------------------------
-   NINE THOUSAND MILES — structure layer.
-
-   NO COLOUR AND NO TYPEFACE IS DECIDED IN THIS FILE. Everything below is
-   written against the theme token contract only; app/themes/ (Blueprint)
-   supplies the values.
-
-   The contract, in full:
-     --ground --ground-deep --panel
-     --ink --ink-soft --muted
-     --rule --rule-soft
-     --route --route-deep --route-ghost
-     --pass --running --fail
-     --font-display --font-body --font-mono
-
-   What lives here instead: the rail geometry the whole page hangs off, the
-   three resolved font stacks, the three-step section scale, one set of
-   interaction states shared by every link and button on the site, and the
-   structural component rules.
-
-   --route is load-bearing, not decorative: it is the route line, the distance
-   markers and the live indicator, and nothing else. --fail is a state, always
-   accompanied by a glyph so colour is never the sole carrier of meaning.
-
-   --proj is the one exception to the contract, and it is not a theme token:
-   components/journey/ProjectStop.tsx publishes it inline on each project
-   root from lib/projectColors.ts. Inside a project block the live dot, the
-   running state and the run control's hover/focus read
-   `var(--proj, var(--route))`; outside one the fallback is the route blue, so
-   the Opening chip and the "run all" control are unchanged. The .proj-*
-   utilities at the end of the components layer are the only other readers.
-   Placements are fixed and documented in app/themes/a.css (PROJECT ACCENTS).
-
-   Legacy token names (--stage, --paper, --line, --accent-*) alias onto the
-   contract so the check bodies and /writing keep rendering. They resolve to
-   theme neutrals — never to the accent.
+   Structure. Colours come from app/themes/livery.css and are only ever read
+   through the token names, so every rule here works on sky, on a project
+   plate, inside a demo and on the two full-width colour sections.
 --------------------------------------------------------------------------- */
 
 :root {
-  /* The three faces, resolved. Themes name the family; these add the last
-     generic tail so a font-family declaration can never compute to nothing.
-     Component rules and the Tailwind utilities both read these, so
-     `font-mono` and `.mono` are guaranteed to be the same stack. */
   --ui-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --ui-body: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --ui-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* the rail the whole page hangs off ------------------------------------ */
-  --page-max: 72rem;
-  --rail: 1.25rem; /* route line x, measured from the page box */
-  --rail-gap: 1.375rem; /* route line → text */
-  --rail-w: 2px;
-  --dot: 9px;
+  --page-max: 88rem;
+  --page-x: 1.25rem;
+  --radius: 1.25rem;
+
+  /* the route line down the journey */
+  --rail: var(--page-x);
+  --rail-gap: 1.5rem;
+  --rail-w: 3px;
+  --dot: 11px;
   --content-x: calc(var(--rail) + var(--rail-gap));
 
-  /* legacy aliases — previous-build components read these */
-  --stage: var(--ground);
-  --paper: var(--ground);
-  --line: var(--rule);
-  --accent-violet: var(--ink-soft);
-  --accent-cyan: var(--ink-soft);
-  --accent-teal: var(--ink-soft);
-}
+  --sect-gap-1: clamp(2.5rem, 5vw, 4rem);
+  --sect-gap-2: clamp(4.5rem, 9vw, 7rem);
+  --sect-gap-3: clamp(6rem, 12vw, 10rem);
 
-/* Chrome geometry — not theme-owned, same everywhere. (The fixed nav's
-   height, --nav-h, is published on <html> by app/layout.tsx, and SiteNav
-   leaves a spacer of that height on every route but "/" — inner pages do
-   not pad for it.) */
-:root {
-  /* The vertical scale. Three steps, nothing in between:
-       1 — a block inside a section        (heading → body group)
-       2 — a section opening               (eyebrow / title after a rule)
-       3 — a chapter or major section      (the big breaths on the route)   */
-  --sect-gap-1: clamp(3rem, 5vw, 4rem);
-  --sect-gap-2: clamp(5rem, 9vw, 7rem);
-  --sect-gap-3: clamp(6rem, 12vw, 9rem);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-
 @media (min-width: 640px) {
   :root {
-    --rail: 2.25rem;
-    --rail-gap: 2rem;
+    --page-x: 2.25rem;
+    --rail-gap: 2.5rem;
+    --radius: 1.75rem;
   }
 }
-
 @media (min-width: 1024px) {
   :root {
-    --rail: 3.5rem;
-    --rail-gap: 3rem;
+    --page-x: 3.5rem;
+    --rail-gap: 4rem;
   }
 }
 
@@ -103,31 +53,21 @@
   --color-rule: var(--rule);
   --color-rule-soft: var(--rule-soft);
   --color-route: var(--route);
-  --color-route-deep: var(--route-deep);
+  --color-accent: var(--accent);
   --color-pass: var(--pass);
   --color-running: var(--running);
   --color-fail: var(--fail);
 
-  /* legacy colour names still referenced by checks/* and /writing */
-  --color-stage: var(--stage);
-  --color-paper: var(--paper);
-  --color-line: var(--line);
-  --color-accent-violet: var(--accent-violet);
-  --color-accent-cyan: var(--accent-cyan);
-  --color-accent-teal: var(--accent-teal);
-
-  /* `inline` matters here: Tailwind substitutes the value into the utility
-     instead of re-declaring the custom property at :root, so these never
-     collide with the theme-owned --font-* tokens they resolve through. */
   --font-sans: var(--ui-body);
   --font-mono: var(--ui-mono);
   --font-display: var(--ui-display);
 }
 
-/* ---------------------------------------------------------------------------
-   Base
---------------------------------------------------------------------------- */
+/* -- base ----------------------------------------------------------------- */
 
+html {
+  background: var(--ground);
+}
 body {
   background: var(--ground);
   color: var(--ink);
@@ -135,152 +75,99 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-
 ::selection {
-  background: var(--route);
-  color: var(--ground-deep);
+  background: var(--navy);
+  color: #ffffff;
 }
-
-/* One focus ring for everything that can take focus: 2px of --route, 2px
-   off the box. No border-radius set here — a pill button keeps its pill and
-   an inline link gets its own 2px softening from .quiet-link / .cv-link. */
 :focus-visible {
-  outline: 2px solid var(--route);
-  outline-offset: 2px;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
-/* ---------------------------------------------------------------------------
-   Keyframes — transform / opacity only. Zero layout, zero CLS.
---------------------------------------------------------------------------- */
+/* -- keyframes: transform and opacity, plus the one line that draws ------- */
 
 @keyframes enter-up {
   from {
     opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(20px);
   }
 }
-
 @keyframes enter-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
-
-@keyframes route-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
+@keyframes live-pulse {
   50% {
-    opacity: 1;
-    transform: scale(1.35);
+    opacity: 0.35;
   }
 }
-
-/* ---------------------------------------------------------------------------
-   Global reduced-motion kill switch. Nothing moves; the route is simply
-   drawn in full, which is what it would have drawn to anyway.
---------------------------------------------------------------------------- */
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  .route-fill {
-    transform: scaleY(1) !important;
-  }
-  .route-head {
-    display: none !important;
-  }
-  .provenance[data-mode="live"]::before {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  [data-enter] {
-    opacity: 1 !important;
-    transform: none !important;
-    animation: none !important;
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
   }
 }
-
-/* Nothing on this page is allowed to print blank. */
-@media print {
-  [data-enter] {
-    opacity: 1 !important;
-    transform: none !important;
-    animation: none !important;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Utilities
---------------------------------------------------------------------------- */
 
 @layer components {
-  /* -- type ------------------------------------------------------------- */
+  /* -- the page column ---------------------------------------------------- */
 
+  .wrap {
+    width: 100%;
+    max-width: var(--page-max);
+    margin-inline: auto;
+    padding-inline: var(--page-x);
+  }
+
+  /* -- type --------------------------------------------------------------- */
+
+  /* code, data and everything printed inside a demo */
   .mono {
     font-family: var(--ui-mono);
     font-variant-numeric: tabular-nums;
   }
-
-  .smallcaps {
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    font-size: 0.6875rem;
+  /* dates, counts and small navigation outside the demos */
+  .meta {
+    font-family: var(--ui-body);
+    font-variant-numeric: tabular-nums;
     font-weight: 500;
   }
-
-  /* The chapter/section micro-line. 13px floor keeps --muted at AA. */
-  .eyebrow {
-    font-family: var(--ui-mono);
+  .smallcaps {
     font-size: 0.8125rem;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
-    color: var(--muted);
+    font-weight: 700;
   }
-
-  /* City names and the person's name — the display face, set tight.
-     font-synthesis-weight is off on every display class: a theme whose
-     display face ships one real weight (an editorial serif, say) then
-     renders its true drawing instead of a faux-bolded smear of it. */
-  .city-type {
-    font-family: var(--ui-display);
-    font-weight: 600;
-    font-synthesis-weight: none;
-    line-height: 0.94;
-    letter-spacing: -0.022em;
+  .eyebrow {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
     color: var(--ink);
   }
-
-  /* The mileage numerals. Same face, tabular, accent-coloured. */
+  /* one weight, very wide: names, sections and big numbers */
+  .city-type,
   .numeral {
     font-family: var(--ui-display);
-    font-weight: 600;
-    font-synthesis-weight: none;
+    font-weight: 400;
+    font-synthesis: none;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .numeral {
     font-variant-numeric: tabular-nums lining-nums;
     line-height: 0.86;
-    letter-spacing: -0.03em;
-    color: var(--route);
+  }
+  /* longer headings, where the wide face would run out of line */
+  .head-type {
+    font-family: var(--ui-body);
+    font-stretch: 112%;
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-wrap: balance;
   }
 
-  /* -- the route line ---------------------------------------------------- */
+  /* -- the route line ------------------------------------------------------ */
 
   .route-spine {
     position: absolute;
@@ -297,24 +184,12 @@ body {
     border-radius: 999px;
   }
   .route-track {
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      var(--rule) 3%,
-      var(--rule) 97%,
-      transparent 100%
-    );
+    background: var(--rule);
   }
   .route-fill {
-    background: linear-gradient(
-      to bottom,
-      var(--route-deep) 0%,
-      var(--route) 60%,
-      var(--route) 100%
-    );
+    background: var(--accent);
     transform-origin: top center;
     transform: scaleY(var(--route-p, 0));
-    /* just enough to smooth rAF jitter and to draw itself in on first paint */
     transition: transform 110ms linear;
     will-change: transform;
   }
@@ -322,20 +197,16 @@ body {
     position: absolute;
     top: 0;
     left: 50%;
-    width: 9px;
-    height: 9px;
-    margin-left: -4.5px;
-    margin-top: -4.5px;
+    width: 17px;
+    height: 17px;
+    margin: -8.5px 0 0 -8.5px;
     border-radius: 999px;
-    background: var(--route);
-    box-shadow: 0 0 0 4px var(--route-ghost);
+    background: var(--accent);
+    border: 3px solid var(--ink);
     transform: translateY(var(--route-head, 0px));
     transition: transform 110ms linear;
     will-change: transform;
   }
-
-  /* Anything that plants a node on the line. The node is drawn by the child,
-     positioned against the rail, so it lands on the route at any width. */
   .on-rail {
     position: relative;
   }
@@ -343,107 +214,61 @@ body {
     content: "";
     position: absolute;
     top: var(--node-top, 0.45em);
-    left: calc(
-      -1 * var(--rail-gap) + (var(--rail-w) / 2) - (var(--node, var(--dot)) / 2)
-    );
+    left: calc(-1 * var(--rail-gap) + (var(--rail-w) / 2) - (var(--node, var(--dot)) / 2));
     width: var(--node, var(--dot));
     height: var(--node, var(--dot));
     border-radius: 999px;
-    background: var(--ground);
-    border: 1.5px solid var(--ink-soft);
-    box-sizing: border-box;
+    background: var(--ink);
   }
-
-  /* Chapter openers get the big ring; distance markers get the filled accent
-     node (a marker post is a distance marker — the accent belongs here). */
   .on-rail-city::before {
-    --node: 17px;
-    border-width: 2px;
-    border-color: var(--ink);
-    background: var(--ground);
-  }
-  .on-rail-marker::before {
-    --node: 13px;
-    border-color: var(--route);
-    background: var(--route);
-  }
-  /* A project stop reads as a different kind of node: a small square post. */
-  .on-rail-stop::before {
-    --node: 11px;
-    border-radius: 2px;
-    border-color: var(--ink-soft);
-    background: var(--ground);
-    transform: rotate(45deg);
+    --node: 19px;
   }
 
-  /* -- surfaces ---------------------------------------------------------- */
+  /* -- surfaces ------------------------------------------------------------ */
 
-  /* The panel a live demo sits in. No glass, no blur, no chrome. Class name
-     is historical — components reference it, so it stays. The drop shadow is
-     a low-alpha black, which reads as depth on a dark ground and as a faint
-     bottom edge on a light one; neither theme has to opt out of it. */
+  /* the light card a table or a figure sits on */
   .warm-panel {
     position: relative;
-    border-radius: 14px;
+    border-radius: var(--radius);
     background: var(--panel);
-    border: 1px solid var(--rule);
-    box-shadow: 0 30px 60px -46px rgba(0, 0, 0, 0.55);
-  }
-  /* The well the demo body itself renders into — a shade deeper than panel. */
-  .demo-well {
-    background: var(--ground-deep);
-    border-top: 1px solid var(--rule-soft);
-    border-bottom: 1px solid var(--rule-soft);
+    box-shadow: 0 24px 48px -32px rgb(11 21 51 / 0.45);
   }
 
-  /* -- indicators -------------------------------------------------------- */
+  /* -- labels for where a number came from --------------------------------- */
 
-  /* Provenance chip: where a number came from. Accent only when live. */
   .provenance {
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
-    border: 1px solid var(--rule);
-    border-radius: 999px;
-    padding: 0.15em 0.6em;
-    font-family: var(--ui-mono);
-    font-size: 0.6875rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.06em;
+    gap: 0.45em;
+    font-size: 0.8125rem;
+    font-weight: 500;
     color: var(--muted);
     white-space: nowrap;
   }
   .provenance::before {
     content: "";
-    width: 0.42em;
-    height: 0.42em;
+    width: 0.5em;
+    height: 0.5em;
     border-radius: 999px;
-    background: var(--muted);
+    background: currentColor;
     flex: none;
   }
-  /* The live indicator: the accent, and the only thing on the page that
-     pulses. It appears the moment a runner reports mode "live". Inside a
-     project block it takes that project's accent; elsewhere, the route. */
-  .provenance[data-mode="live"]::before {
-    background: var(--proj, var(--route));
-    animation: route-pulse 2.4s ease-in-out infinite;
+  .provenance[data-mode="live"] {
+    color: var(--ink);
   }
-  .provenance[data-mode="recorded"]::before,
-  .provenance[data-mode="build"]::before,
-  .provenance[data-mode="build-verified"]::before {
-    background: var(--ink-soft);
+  .provenance[data-mode="live"]::before {
+    background: var(--proj, var(--accent));
+    animation: live-pulse 2.4s ease-in-out infinite;
   }
 
-  /* Status: glyph first, colour second — never colour alone. */
+  /* the glyph carries the meaning; colour only backs it up */
   .status-icon {
     display: inline-flex;
     align-items: baseline;
     gap: 0.45em;
-    font-family: var(--ui-mono);
     font-variant-numeric: tabular-nums;
   }
   .status-icon::before {
-    font-family: var(--ui-mono);
     flex: none;
   }
   .status-pass {
@@ -453,7 +278,7 @@ body {
     content: "✓";
   }
   .status-running {
-    color: var(--proj, var(--route));
+    color: var(--running);
   }
   .status-running::before {
     content: "→";
@@ -471,226 +296,137 @@ body {
     content: "○";
   }
 
-  /* -- interaction states ------------------------------------------------ */
-  /* ONE set, site-wide. A link is a hairline underline that firms up; a
-     button is a hairline pill that firms up, fills when pressed, and rings
-     in --route when focused from the keyboard. Nothing else is invented
-     per page. */
+  /* -- links and buttons --------------------------------------------------- */
 
-  /* The quiet link. Rest: ink on a --rule hairline. Hover/focus: the
-     hairline steps up to --ink-soft and the text to --ink (the hover half
-     lives unlayered below, so it also wins over `text-muted`). */
   .quiet-link {
     color: var(--ink);
-    border-radius: 2px; /* softens the focus ring only; inline, no box */
+    border-radius: 3px;
     text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: var(--rule);
-    text-underline-offset: 0.28em;
-    transition:
-      text-decoration-color 180ms ease,
-      color 180ms ease;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+    text-underline-offset: 0.24em;
+    /* taller to tap; on an inline link this doesn't move the text around it */
+    padding-block: 0.25rem;
+    transition: text-decoration-color 160ms ease;
   }
 
-  /* The quiet button — and the run buttons, which are the same control.
-     Works on <button> and on <a>: a "start with the work" cue is a link
-     wearing this. */
+  .btn,
   .btn-quiet,
   .run-control {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.6em;
-    appearance: none;
-    border: 1px solid var(--rule);
+    min-height: 2.75rem;
+    border: 0;
     border-radius: 999px;
-    padding: 0.4em 0.95em;
-    font-family: var(--ui-mono);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    letter-spacing: 0.06em;
-    color: var(--ink-soft);
-    background: transparent;
+    padding: 0.5em 1.35em;
+    font-family: var(--ui-body);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
+    color: var(--ground);
+    background: var(--ink);
     transition:
-      border-color 180ms ease,
-      color 180ms ease,
-      background-color 180ms ease;
+      transform 220ms var(--ease),
+      background-color 160ms ease,
+      box-shadow 220ms var(--ease);
   }
-  .btn-quiet:hover:not(:disabled),
-  .run-control:hover:not(:disabled) {
-    border-color: var(--ink-soft);
+  .btn-quiet {
     color: var(--ink);
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
-  /* The run variant alone hints at what it is about to do: the running
-     state's colour, and this is the control that produces it. Inside a
-     project block that is the project accent; elsewhere, the route. */
-  .run-control:hover:not(:disabled) {
-    border-color: var(--proj, var(--route));
+  /* inside a project card the run button is the project's colour */
+  .demo-well .run-control {
+    color: var(--navy);
+    background: var(--proj, var(--accent));
   }
-  /* Pressed: the pill fills to --panel and the edge goes to full ink. */
+  .btn:active:not(:disabled),
   .btn-quiet:active:not(:disabled),
   .run-control:active:not(:disabled) {
-    background: var(--panel);
-    border-color: var(--ink);
-    color: var(--ink);
-    transition-duration: 40ms;
+    transform: scale(0.96);
+    transition-duration: 60ms;
   }
-  .btn-quiet:disabled,
   .run-control:disabled {
-    color: var(--muted);
-    border-color: var(--rule-soft);
+    opacity: 0.75;
     cursor: default;
   }
-  .btn-quiet:focus-visible {
-    outline: 2px solid var(--route);
-    outline-offset: 2px;
-  }
-  .run-control:focus-visible {
-    outline: 2px solid var(--proj, var(--route));
-    outline-offset: 2px;
-  }
 
-  /* -- section scale ----------------------------------------------------- */
-  /* The three steps as padding-top utilities. For another axis use the
-     token directly: `mt-[var(--sect-gap-1)]`, `pb-[var(--sect-gap-2)]`. */
-  .sect-gap-1 {
-    padding-top: var(--sect-gap-1);
-  }
-  .sect-gap-2 {
-    padding-top: var(--sect-gap-2);
-  }
-  .sect-gap-3 {
-    padding-top: var(--sect-gap-3);
-  }
+  /* -- entrance ------------------------------------------------------------ */
 
-  /* -- scroll entrance --------------------------------------------------- */
-
-  /* Primed only by JS, only for elements still below the fold, and only when
-     motion is allowed — so no-JS and reduced-motion readers never see a
-     hidden element. Transform/opacity only. */
+  /* set by script, only below the fold, only when motion is allowed */
   [data-enter="primed"] {
     opacity: 0;
-    transform: translateY(16px);
   }
   [data-enter="in"] {
-    animation: enter-up 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0s)
-      both;
-  }
-  [data-enter="primed"][data-enter-variant="fade"] {
-    transform: none;
+    animation: enter-up 0.7s var(--ease) var(--enter-delay, 0s) both;
   }
   [data-enter="in"][data-enter-variant="fade"] {
     animation-name: enter-in;
   }
-
-  /* -- compatibility ----------------------------------------------------- */
-  /* Still referenced by /writing and by components/checks/reflight.tsx.
-     Written against the token contract only; no glass, no theatre. */
-
-  .credit-line {
-    font-family: var(--ui-mono);
-    font-size: 0.8125rem;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .scene-title {
-    font-family: var(--ui-display);
-    font-weight: 600;
-    font-synthesis-weight: none;
-    line-height: 0.98;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }
-  .glass-panel {
-    position: relative;
-    border-radius: 14px;
-    background: var(--panel);
-    border: 1px solid var(--rule);
-  }
   .rv-lift,
   .rv-slam {
-    animation: enter-up 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: var(--rv-delay, 0s);
+    animation: enter-up 0.7s var(--ease) var(--rv-delay, 0s) both;
   }
   .rv-dim {
-    animation: enter-in 0.9s ease both;
-    animation-delay: var(--rv-delay, 0s);
+    animation: enter-in 0.9s ease var(--rv-delay, 0s) both;
   }
 
-  /* -- project accent ---------------------------------------------------- */
-  /* Readers of --proj (set inline on each ProjectStop root). Every one falls
-     back to --route so a check rendered on its own is still drawn in the
-     house blue. Kept deliberately last in this layer: .proj-ink must outrank
-     .eyebrow, which is same-specificity and earlier. Not one of these paints
-     a surface — ink, a hairline mark, a form control's accent, and the tab. */
+  /* -- the project colour, inside a demo ------------------------------------ */
 
-  /* Text-level accent: eyebrow, headline values, figure prefix, live values. */
   .proj-ink {
+    color: var(--ink);
+  }
+  .demo-well .proj-ink {
     color: var(--proj, var(--route));
   }
-  /* Hairline marks only — a threshold line, a 4px share bar. Never a card. */
   .proj-fill {
-    background-color: var(--proj, var(--route));
+    background-color: var(--proj, var(--accent));
   }
-  /* The native accent of a range input, so the thumb matches its readout. */
   .proj-accent {
-    accent-color: var(--proj, var(--route));
+    accent-color: var(--proj, var(--accent));
   }
-  /* The 2px tab on a project root: solid for --proj-tab-len, then fading to
-     nothing over twice that again, so it reads as a tab, not a stripe. Drawn
-     with ::after — ::before is the rail node on .on-rail. It sits in the
-     gutter, halfway between the text and where the route line would be;
-     --proj-tab-top lets a padded root start the tab at its first line. */
-  .proj-tab {
-    position: relative;
-    --proj-tab-len: 3rem;
+  .live-dot {
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    margin-right: 0.6em;
+    border-radius: 999px;
+    vertical-align: middle;
+    background: var(--muted);
   }
-  .proj-tab::after {
-    content: "";
-    position: absolute;
-    top: var(--proj-tab-top, 0);
-    bottom: 0;
-    left: calc(var(--rail-gap) * -0.5);
-    width: 2px;
-    border-radius: 1px;
-    pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      var(--proj, var(--route)) 0,
-      var(--proj, var(--route)) var(--proj-tab-len),
-      transparent calc(var(--proj-tab-len) * 3)
-    );
-  }
-  /* The companion variant: a shorter tab, same hue as the parent stop. */
-  .proj-tab-short {
-    --proj-tab-len: 1.5rem;
+  .live-dot[data-mode="live"] {
+    background: var(--accent);
+    animation: live-pulse 2.4s ease-in-out infinite;
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Link state — deliberately UNLAYERED.
+/* -- hover, unlayered so it wins over text utilities ------------------------ */
 
-   `quiet-link text-muted` is the commonest pairing on the site. `text-muted`
-   is emitted in @layer utilities, which outranks anything in @layer
-   components, so a hover rule up there could never lift the colour. Unlayered
-   author CSS outranks every layer, so this is the one place the state is
-   allowed to win over the resting colour: hairline → --ink-soft, text →
-   --ink, on hover and on keyboard focus alike.
---------------------------------------------------------------------------- */
-
-.quiet-link:hover,
 .quiet-link:focus-visible {
-  color: var(--ink);
-  text-decoration-color: var(--ink-soft);
+  text-decoration-color: currentColor;
+}
+@media (hover: hover) {
+  .quiet-link:hover {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+  .btn:hover:not(:disabled),
+  .run-control:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 22px -12px rgb(11 21 51 / 0.65);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    color: var(--ground);
+    background: var(--ink);
+  }
 }
 
-/* cv-link tap target — Lighthouse target-size wants ≥24×24 CSS px on screen.
-   Unlayered on purpose so it wins over the layered utility. Pads the hit
-   area vertically (no negative margin — adjacent stacked links must not
-   overlap, or the audit fails on spacing instead). Screen only: print is untouched. */
 @media screen {
   .cv-link {
     display: inline-block;
@@ -698,210 +434,414 @@ body {
   }
 }
 
-/* ── ATMOSPHERE + DEPTH (2026-09-13) ─────────────────────────────────────
-   The complaint was flatness: no light, no texture, no signature. This
-   layer adds light without adding decoration. Unlayered on purpose so it
-   wins over the component layer; every rule is print-safe and honours
-   prefers-reduced-motion. Tokens only — no new colours. */
+/* -- nav (components/SiteNav.tsx) -------------------------------------------- */
 
-body {
-  background-color: var(--ground);
-  /* two ambient lights in the route blue: a sun over the masthead, a faint
-     reflection low-right. Fixed so the light stays put while the page scrolls. */
-  background-image:
-    radial-gradient(ellipse 90% 55% at 50% -12%, color-mix(in srgb, var(--route) 22%, transparent) 0%, color-mix(in srgb, var(--route) 7%, transparent) 42%, transparent 66%),
-    radial-gradient(ellipse 60% 42% at 100% 100%, color-mix(in srgb, var(--route) 8%, transparent), transparent 62%);
-  background-attachment: fixed;
-}
-
-/* fine grain: a 128px tiled noise texture behind all content (z-index −1
-   paints above the canvas, below every in-flow element). Not a runtime
-   filter — the SVG renders once per tile. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='128' height='128' filter='url(%23n)'/></svg>");
-  background-size: 128px 128px;
-}
-
-/* lifted surfaces: a lit top edge and a soft, grounded shadow */
-.warm-panel {
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent),
-    0 14px 40px -24px rgba(0, 0, 0, 0.65);
-}
-.warm-panel:hover { border-color: color-mix(in srgb, var(--rule) 60%, var(--ink)); }
-
-/* demo wells read as set INTO the page, not laid on top of it */
-.demo-well {
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent),
-    inset 0 -14px 32px -22px rgba(0, 0, 0, 0.75);
-}
-
-/* every system has its own light: a soft glow in the project's accent,
-   behind the title area. A glow, never a fill. */
-.proj-tab { position: relative; }
-.proj-tab::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -3rem;
-  left: -4rem;
-  width: 520px;
-  height: 340px;
-  max-width: 100vw;
-  pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--proj, var(--route)) 13%, transparent), transparent);
-}
-
-/* run controls: a ring in the project's colour on hover / focus */
-.run-control:hover:not(:disabled),
-.run-control:focus-visible {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--proj, var(--route)) 22%, transparent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .warm-panel, .run-control { transition: border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
-}
-
-@media print {
-  body { background-image: none; }
-  body::after, .proj-tab::before { display: none; }
-  .warm-panel, .demo-well { box-shadow: none; }
-}
-
-/* ── ORNAMENTS + DISTANCE + COLOPHON (2026-09-13) ────────────────────────
-   The drafting marks the Blueprint header comment promised. Unlayered, like
-   the block above, and written against the token contract only — nothing
-   here introduces a colour. Every decorative element these rules draw is
-   aria-hidden in the markup; the fact it decorates is carried by text.
-
-   SHARED CONTRACT. app/page.tsx (the masthead) and the journey components
-   read these exact class names; they are defined here and nowhere else.
-     .sect-head       flex row: index numeral + title + a hairline to the edge
-     .sect-index      mono, tabular, --route, tracking .18em
-     .sect-rule       the flex-1 1px hairline in --rule
-     .ticks           the 8px ruler strip: minor ticks every 8px at 60%
-                      height, major every 40px at full height, in --rule
-     .masthead-route  the container for the hero route SVG
-     .masthead-wide / .masthead-narrow   the two masthead groups, swapped
-                      at 640px so the drawing never overflows a phone       */
-
-/* -- section head ------------------------------------------------------- */
-
-.sect-head {
+.site-nav {
+  pointer-events: auto;
   display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding-inline: 0.5rem;
+  border-radius: 1.125rem;
+  background: var(--panel);
+  box-shadow: 0 14px 30px -18px rgb(11 21 51 / 0.6);
 }
-.sect-index {
-  flex: none;
-  font-family: var(--ui-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.18em;
-  color: var(--route);
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 100%;
+  padding-inline: 0.7rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-soft);
 }
-.sect-rule {
-  flex: 1 1 0%;
-  align-self: center;
-  height: 1px;
-  min-width: 1.5rem;
-  background: var(--rule);
+.nav-link[aria-current="page"] {
+  color: var(--ink);
 }
-
-/* -- the ruler strip ---------------------------------------------------- */
-/* Two repeating gradients hang from the top edge: the major tick every 40px
-   at full height, the minor every 8px at 60%. The pattern is painted on a
-   pseudo-element one period wider than the strip, so the optional drift is
-   a compositor-only translate that loops seamlessly at exactly one period. */
-
-.ticks {
-  position: relative;
-  height: 8px;
-  overflow: hidden;
-  pointer-events: none;
+.nav-dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 999px;
+  border: 3px solid var(--navy);
+  background: var(--accent);
 }
-.ticks::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: -40px;
-  background-image:
-    repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px 8px);
-  background-size:
-    auto 100%,
-    auto 60%;
-  background-position:
-    0 0,
-    0 0;
-  background-repeat: repeat-x;
+.nav-cta {
+  min-height: 2.5rem;
+  border-radius: 0.8rem;
+  padding-inline: 1.1em;
 }
-@keyframes ticks-drift {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-40px);
+@media (min-width: 768px) {
+  .nav-link {
+    padding-inline: 1rem;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ticks::before {
-    animation: ticks-drift 14s linear infinite;
-    will-change: transform;
+@media (hover: hover) {
+  .nav-link:hover {
+    color: var(--ink);
   }
 }
 
-/* -- the masthead route ------------------------------------------------- */
-/* The SVG inside reserves its box with viewBox + width/height attributes;
-   this only lets it shrink with the column so a 320px screen never scrolls
-   sideways, and swaps the wide drawing for the narrow one below 640px. */
+/* -- the opening --------------------------------------------------------------- */
 
-.masthead-route {
-  max-width: 100%;
-  overflow: visible;
+.hero {
+  display: grid;
+  gap: 3rem;
+  align-items: center;
+  padding-top: calc(var(--nav-h) + 3rem);
+  padding-bottom: 3rem;
 }
-.masthead-route > svg {
+.hero-name {
+  font-size: clamp(4.25rem, 21vw, 8.5rem);
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+}
+.hero-globe {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+}
+@media (min-width: 56rem) {
+  .hero {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    padding-top: calc(var(--nav-h) + 2.5rem);
+  }
+  .hero-name {
+    /* the height keeps the links on the first screen of a laptop */
+    font-size: clamp(5.5rem, min(12.4vw, 19svh), 13rem);
+  }
+  .hero-globe {
+    max-width: none;
+  }
+}
+.section-title {
+  font-size: clamp(2.75rem, 9vw, 8rem);
+}
+.mail-link {
+  font-size: clamp(1.375rem, 5.6vw, 5rem);
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.14em;
+}
+@media (hover: hover) {
+  .mail-link:hover {
+    text-decoration-thickness: 0.12em;
+  }
+}
+
+/* -- the hero: a real sky, lighter towards the horizon ---------------------- */
+
+.sky {
+  overflow-x: clip;
+  background: linear-gradient(to bottom, var(--sky-high), var(--ground) 92%);
+}
+
+/* -- the globe (components/journey/RouteGlobe.tsx) -------------------------- */
+
+.globe {
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
-.masthead-narrow {
+.globe.is-draggable {
+  cursor: grab;
+  touch-action: pan-y; /* a vertical swipe still scrolls the page */
+  user-select: none;
+}
+.globe.is-draggable:active {
+  cursor: grabbing;
+}
+.journey-globe {
   display: none;
 }
-@media (max-width: 640px) {
-  .masthead-wide {
-    display: none;
-  }
-  .masthead-narrow {
+@media (min-width: 1024px) {
+  .journey-globe {
     display: block;
+    align-self: start;
+    position: sticky;
+    top: calc(50svh - min(20vw, 17rem) + 1rem);
+    max-width: 38rem;
+    margin-right: -1rem;
+  }
+}
+.globe-air-near {
+  stop-color: #ffffff;
+  stop-opacity: 0.5;
+}
+.globe-air-far {
+  stop-color: #ffffff;
+  stop-opacity: 0;
+}
+.globe-sea-lit {
+  stop-color: var(--sea-lit);
+}
+.globe-sea-deep {
+  stop-color: var(--sea-deep);
+}
+.globe-land-lit {
+  stop-color: var(--land-lit);
+}
+.globe-land-deep {
+  stop-color: var(--land-deep);
+}
+.globe-grid {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.18);
+  stroke-width: 1;
+}
+.globe-route-under {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.globe-route {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.globe-stop {
+  fill: #ffffff;
+  stroke: var(--navy);
+  stroke-width: 3;
+}
+
+.globe-label {
+  font-family: var(--ui-body);
+  font-size: 22px;
+  font-weight: 700;
+  fill: #ffffff;
+  paint-order: stroke;
+  stroke: var(--navy);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.chip {
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3em 1em;
+  font: 600 0.9375rem/1.2 var(--ui-body);
+  color: var(--ink);
+  background: var(--panel);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.chip[aria-pressed="true"] {
+  color: var(--ground);
+  background: var(--ink);
+}
+
+/* -- all eight at a glance (components/ProjectIndex.tsx) -------------------------- */
+
+.project-index {
+  border-top: 2px solid var(--ink);
+}
+.project-index a {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.35;
+}
+.project-index .what {
+  grid-column: 2;
+  color: var(--ink-soft);
+}
+.project-index a::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.9rem;
+  z-index: -1;
+  border-radius: 0.75rem;
+  background: var(--proj);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.project-index a:focus-visible::before {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .project-index a:hover::before {
+    opacity: 1;
+  }
+}
+@media (min-width: 640px) {
+  .project-index a {
+    grid-template-columns: auto 12rem minmax(0, 1fr);
+  }
+  .project-index .what {
+    grid-column: 3;
+  }
+}
+@media (min-width: 1024px) {
+  .project-index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
+    column-gap: 3.5rem;
   }
 }
 
-/* -- the distance marker's arc ------------------------------------------ */
-/* components/journey/DistanceMarker.tsx. The leg drawn as a thin arc beside
-   the mileage, stroked route-deep → route like the spine. Fully drawn by
-   default; the marker's count-up effect writes data-count="primed" (hidden,
-   before first paint) and then "in" (draws itself on arrival) under exactly
-   the conditions the digits count — motion allowed, still below the fold —
-   so no-JS and reduced-motion readers always see the finished arc. */
+/* -- project cards (components/journey/ProjectStop.tsx) ----------------------- */
+
+.project-card {
+  display: grid;
+  border-radius: var(--radius);
+  box-shadow: 0 40px 70px -48px rgb(11 21 51 / 0.7);
+}
+.plate {
+  container-type: inline-size;
+  padding: 1.75rem 1.25rem 2rem;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+/* sized to its own plate, so a long name never runs out of room */
+.plate-name {
+  font-size: clamp(1.75rem, 11.2cqi, 4.5rem);
+}
+.plate-numbers {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+.plate-numbers dt::first-letter,
+.demo-label::first-letter {
+  text-transform: uppercase;
+}
+.demo-label {
+  font-family: var(--ui-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.plate-numbers > div {
+  border-top: 2px solid var(--ink);
+  padding-top: 0.75rem;
+}
+.plate-value {
+  margin-top: 0.6rem;
+  font-size: clamp(1.75rem, 9cqi, 3.25rem);
+  line-height: 0.95;
+}
+.is-wide .plate-name {
+  font-size: clamp(2.25rem, 11cqi, 6.5rem);
+}
+.is-flagship .plate-name {
+  font-size: clamp(2.5rem, 14cqi, 11rem);
+}
+/* demos are set small enough for a phone, and one step up where there's room */
+@media (min-width: 1024px) {
+  .screen .text-xs,
+  .screen [class*="text-[0.75rem]"] {
+    font-size: 0.8125rem;
+  }
+}
+@media (min-width: 640px) {
+  .plate {
+    padding: 2.5rem;
+  }
+}
+@media (min-width: 768px) {
+  .is-wide .plate-numbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+  .is-wide .plate-value {
+    font-size: clamp(2rem, 4.4cqi, 3.75rem);
+  }
+}
+@media (min-width: 1024px) {
+  .project-card:not(.is-wide) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .project-card:not(.is-wide) > .plate {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .project-card:not(.is-wide) > .screen {
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  /* the words stay beside you while a long demo scrolls past */
+  .project-card:not(.is-wide) .plate-stick {
+    position: sticky;
+    top: calc(var(--nav-h) + 1.5rem);
+  }
+}
+
+.swatch {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.7em;
+  border-radius: 999px;
+  background: var(--proj);
+  border: 2px solid var(--navy);
+}
+
+/* -- the writing list -------------------------------------------------------- */
+
+.post-row {
+  position: relative;
+  isolation: isolate;
+}
+.post-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--post-bleed, 1.25rem) * -1);
+  z-index: -1;
+  border-radius: var(--radius);
+  background: var(--proj);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.post-row:focus-within::before {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .post-row:hover::before {
+    opacity: 1;
+  }
+}
+/* the whole row opens the post */
+.post-row a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* -- distance arcs (components/journey/DistanceMarker.tsx) ------------------- */
 
 .dm-arc {
   display: block;
   flex: none;
   overflow: visible;
 }
+/* beside the globe it would say the same thing twice */
+@media (min-width: 1024px) {
+  .dm-arc {
+    display: none;
+  }
+}
 .dm-arc-path {
   stroke-dasharray: 1;
-  stroke-dashoffset: 0;
 }
 [data-count="primed"] .dm-arc-path {
   stroke-dashoffset: 1;
@@ -909,101 +849,223 @@ body::after {
 [data-count="primed"] .dm-arc-arrival {
   opacity: 0;
 }
-@keyframes arc-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 [data-count="in"] .dm-arc-path {
-  animation: arc-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: draw 1.2s var(--ease) both;
 }
 [data-count="in"] .dm-arc-arrival {
   animation: enter-in 0.4s ease 0.9s both;
 }
 
-/* -- the chapter watermark ---------------------------------------------- */
-/* components/journey/Chapter.tsx. The city, set huge and at 5% ink behind
-   its own heading. Generated content from data-city rather than a text
-   node: it is not copy, it duplicates nothing for assistive technology, and
-   it is clipped to the column so a long name can never widen the page.
-   z-index −1 follows .proj-tab::before: behind the chapter's own text. */
+/* -- moving between pages ----------------------------------------------------- */
 
-.chapter-watermark {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: -0.02em;
-  right: 0;
-  overflow: hidden;
-  transform: translateY(-22%);
-  font-family: var(--ui-display);
-  font-weight: 600;
-  font-synthesis-weight: none;
-  font-size: clamp(4rem, 16vw, 11rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: color-mix(in srgb, var(--ink) 5%, transparent);
+::view-transition {
   pointer-events: none;
-  user-select: none;
 }
-.chapter-watermark::before {
-  content: attr(data-city);
+::view-transition-group(site-nav) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-nav) {
+  display: none;
+}
+::view-transition-new(site-nav) {
+  animation: none;
+}
+::view-transition-group(.title-morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(.page) {
+  animation: 140ms ease-in both enter-in reverse;
+}
+::view-transition-new(.page) {
+  animation: 420ms var(--ease) 80ms both enter-up;
 }
 
-/* -- the colophon strip ------------------------------------------------- */
-/* components/Colophon.tsx. A printed strip: the hairline, the ruler under
-   it, the build stamp in a hairline box, and the live dot — which pulses in
-   --route on the same terms as every provenance chip on the page: only once
-   a runner in this tab has reported mode "live". Until then it is a static
-   ink-soft dot, the same as a recorded or build-verified chip's. */
+/* -- reduced motion: everything is simply in its final place ------------------ */
 
-.build-stamp {
-  display: inline-block;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  padding: 0.05em 0.5em;
-  letter-spacing: 0.04em;
-}
-.live-dot {
-  display: inline-block;
-  width: 0.5em;
-  height: 0.5em;
-  margin-right: 0.6em;
-  border-radius: 999px;
-  vertical-align: middle;
-  background: var(--ink-soft);
-}
-.live-dot[data-mode="live"] {
-  background: var(--route);
-  animation: route-pulse 2.4s ease-in-out infinite;
-}
 @media (prefers-reduced-motion: reduce) {
-  .live-dot[data-mode="live"] {
-    animation: none;
-    opacity: 1;
-    transform: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  .route-fill {
+    transform: none !important;
+  }
+  .route-head {
+    display: none !important;
+  }
+  [data-enter] {
+    opacity: 1 !important;
+    animation: none !important;
   }
 }
 
+/* -- paper --------------------------------------------------------------------- */
+
 @media print {
-  .ticks,
-  .chapter-watermark {
-    display: none;
+  [data-enter] {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .warm-panel,
+  .project-card {
+    box-shadow: none;
+  }
+  @page {
+    margin: 11mm;
+  }
+  /* Tailwind text sizes are rem, so the CV is scaled at the root */
+  html {
+    font-size: 14px;
+  }
+  .cv-sheet {
+    line-height: 1.38;
+  }
+  .cv-sheet section {
+    margin-top: 0.75rem;
+  }
+  .cv-sheet .smallcaps {
+    font-size: 0.75rem;
   }
 }
 
-/* ── CV PRINT DENSITY (2026-09-14) ──────────────────────────────────────
-   The CV printed to four A4 pages with a third of a page on the last one.
-   Screen layout untouched; on paper the type sits at 92% with 12 mm margins. */
-@media print {
-  @page { margin: 11mm; }
-  /* Tailwind text sizes are rem, so the scale has to move at the root. */
-  html { font-size: 14px; }
-  .cv-sheet { line-height: 1.38; }
-  .cv-sheet section { margin-top: 0.75rem; }
+/* small type on the CV is set for paper; on a phone it comes up to 12px */
+@media screen and (max-width: 639px) {
+  .cv-sheet [class*="text-[0.6"],
+  .cv-sheet [class*="text-[0.7"] {
+    font-size: 0.75rem;
+  }
+}
+
+/* -- posts (components/writing/Post.tsx) --------------------------------------- */
+
+.post-plate {
+  margin-top: 1rem;
+  padding: 2rem 1.25rem 2.25rem;
+  border-radius: var(--radius);
+}
+.post-title {
+  max-width: 20ch;
+  margin-top: 1.25rem;
+  font-size: clamp(2.125rem, 6vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+@media (min-width: 640px) {
+  .post-plate {
+    padding: 3.5rem;
+  }
+}
+/* figures and tables get a little more room than the text */
+@media (min-width: 1024px) {
+  .figure-wide {
+    margin-inline: -5rem;
+  }
+}
+
+/* -- /proof ---------------------------------------------------------------------- */
+
+.proof-card {
+  display: grid;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.proof-plate {
+  padding: 1.75rem 1.25rem;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+@media (min-width: 640px) {
+  .proof-plate {
+    padding: 2.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .proof-card {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  }
+  .proof-plate {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+}
+
+/* a run in the Reflight post: filled when a check caught it */
+.run-dot {
+  flex: 1 1 0;
+  max-width: 1rem;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.run-dot.is-caught {
+  background: var(--proj);
+  box-shadow: none;
+}
+
+/* the next post, at the end of this one */
+.next-post {
+  display: block;
+  padding: 1.75rem 1.25rem;
+  border-radius: var(--radius);
+}
+@media (min-width: 640px) {
+  .next-post {
+    padding: 2.5rem 3.5rem 3rem;
+  }
+}
+@media (hover: hover) {
+  .next-post:hover .head-type {
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.14em;
+  }
+}
+
+/* -- bars in posts: one scale from zero, label and number always in text --------- */
+
+.bars {
+  display: grid;
+  gap: 1.1rem;
+}
+.bar-row {
+  display: grid;
+  gap: 0.35rem;
+  align-items: center;
+  line-height: 1.3;
+}
+.bar-row dt {
+  color: var(--ink-soft);
+}
+.bar-row dd {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+.bar {
+  flex: none;
+  width: max(3px, calc((100% - 6.5rem) * var(--share)));
+  height: 1.125rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--muted);
+}
+.bar.is-marked {
+  background: var(--proj);
+}
+@media (min-width: 640px) {
+  .bar-row {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
 }

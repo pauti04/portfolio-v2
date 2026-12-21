@@ -7,7 +7,17 @@ import AxeBuilder from "@axe-core/playwright";
 //
 // The journey page hydrates seven demo islands; the scan waits for the network
 // to settle and then a beat more, so the scanned DOM is the final one.
-const PAGES = ["/", "/cv", "/writing", "/writing/fifteen-green-runs"];
+const PAGES = [
+  "/",
+  "/cv",
+  "/proof",
+  "/writing",
+  "/writing/bourse-group-commit",
+  "/writing/costdna-label-leakage",
+  "/writing/chaincheck-nli-prefilter",
+  "/writing/fifteen-green-runs",
+  "/writing/netpulse-rpki-lookup",
+];
 
 for (const path of PAGES) {
   test(`axe scan: ${path}`, async ({ page }) => {

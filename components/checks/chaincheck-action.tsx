@@ -1,57 +1,40 @@
 "use client";
 
 // ----------------------------------------------------------------------------
-// CHK-06 ChainCheck Action. The merge gate: per-claim scores from the same
-// detection core as CHK-05 (recorded), gate decision computed in-tab. The
-// check runs the gate at fail-threshold 0.80 over three sample PRs and
-// asserts pr #142 is blocked while #189 and #207 pass.
-// The figure lets the visitor move the threshold and watch the exit codes
-// follow; the check itself always runs at 0.80.
+// CHK-03 ChainCheck Action. The merge gate, with the arithmetic the Action
+// really runs (entrypoint.py): the PR description gets ONE score, the summed
+// confidence of its failing claims over the number of claims, and the step
+// exits 1 when that score is at or above `threshold` (default 0.7). Claim labels and
+// confidences are recorded output from ChainCheck's local NLI detector
+// (lib/checks/fixtures/chaincheck-nli.json, "gate"). The PRs are samples.
+// The check runs the gate at the default threshold and asserts that the
+// all-wrong description is blocked and the other two pass. One false claim in
+// three passes at 0.7, and the figure says so.
 // ----------------------------------------------------------------------------
 
 import { useState } from "react";
 import type { CheckRunner } from "@/lib/checks/types";
+import nli from "@/lib/checks/fixtures/chaincheck-nli.json";
 
-type PrClaim = { id: number; text: string; score: number };
-type Sample = { label: string; claims: PrClaim[]; expectExit: 0 | 1 };
+type Sample = (typeof nli.gate)[number];
+type PrClaim = Sample["claims"][number];
 
-const SAMPLES: Sample[] = [
-  {
-    label: "pr #142",
-    expectExit: 1,
-    claims: [
-      { id: 1, text: '"refactor cache eviction"', score: 0.04 },
-      { id: 2, text: '"adds rate limiting to /v2/predict"', score: 0.91 },
-      { id: 3, text: '"bumps tokio to 1.40"', score: 0.07 },
-    ],
-  },
-  {
-    label: "pr #189",
-    expectExit: 0,
-    claims: [
-      { id: 1, text: '"adds retry logic to outbound webhook"', score: 0.12 },
-      { id: 2, text: '"fixes off-by-one in pagination"', score: 0.18 },
-      { id: 3, text: '"closes #284"', score: 0.05 },
-    ],
-  },
-  {
-    label: "pr #207",
-    expectExit: 0,
-    claims: [
-      { id: 1, text: '"adds observability across services"', score: 0.76 },
-      { id: 2, text: '"removes deprecated `legacy_auth` flag"', score: 0.09 },
-      { id: 3, text: '"updates docs"', score: 0.62 },
-    ],
-  },
-];
+const SAMPLES: Sample[] = nli.gate;
+const EXPECT_EXIT: Record<string, 0 | 1> = {
+  "pr-all-wrong": 1,
+  "pr-one-wrong": 0,
+  "pr-all-right": 0,
+};
 
-const FAIL_THRESHOLD = 0.8;
+const DEFAULT_THRESHOLD = 0.7; // action.yml
 
-// The gate — the same arithmetic the Action runs in CI.
+const fails = (c: PrClaim) => c.label === "contradicted" || c.label === "unsupported";
+
+// methods/nli.py for the score, entrypoint.py for the exit code.
 function gate(claims: PrClaim[], threshold: number) {
-  const failed = claims.filter((c) => c.score >= threshold);
-  const top = Math.max(...claims.map((c) => c.score));
-  return { failed, top, exit: (failed.length > 0 ? 1 : 0) as 0 | 1 };
+  const bad = claims.filter(fails);
+  const score = claims.length ? bad.reduce((sum, c) => sum + c.confidence, 0) / claims.length : 0;
+  return { bad: bad.length, score, exit: (score >= threshold ? 1 : 0) as 0 | 1 };
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -65,26 +48,26 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
   };
 
   await pause(240);
-  log(`uses: pauti04/chaincheck-action@v1 · fail-threshold: ${FAIL_THRESHOLD.toFixed(2)}`, "muted");
+  log(`uses: pauti04/chaincheck-action@v1 · threshold: ${DEFAULT_THRESHOLD.toFixed(2)} (the default)`, "muted");
 
-  const decisions = SAMPLES.map((s) => ({ ...s, ...gate(s.claims, FAIL_THRESHOLD) }));
+  const decisions = SAMPLES.map((s) => ({ ...s, ...gate(s.claims, DEFAULT_THRESHOLD) }));
   for (const d of decisions) {
     await pause(400);
     log(
       d.exit === 1
-        ? `${d.label} · top claim ${d.top.toFixed(2)} ≥ ${FAIL_THRESHOLD.toFixed(2)} → exit 1 · merge blocked`
-        : `${d.label} · top claim ${d.top.toFixed(2)} < ${FAIL_THRESHOLD.toFixed(2)} → exit 0`,
+        ? `${d.label} · score ${d.score.toFixed(2)} ≥ ${DEFAULT_THRESHOLD.toFixed(2)} → exit 1 · merge blocked`
+        : `${d.label} · score ${d.score.toFixed(2)} < ${DEFAULT_THRESHOLD.toFixed(2)} → exit 0`,
       d.exit === 1 ? "err" : "ok",
     );
   }
 
-  const correct = decisions.filter((d) => d.exit === d.expectExit).length;
+  const correct = decisions.filter((d) => d.exit === EXPECT_EXIT[d.id]).length;
   const pass = correct === SAMPLES.length;
   await pause(300);
   log(
     pass
-      ? `assert: bad blocked, good pass — ${correct}/${SAMPLES.length} gate decisions correct`
-      : `assert: bad blocked, good pass — fails (${correct}/${SAMPLES.length} correct)`,
+      ? `assert: exit codes as expected, ${correct}/${SAMPLES.length}`
+      : `assert: exit codes as expected, only ${correct}/${SAMPLES.length}`,
     pass ? "ok" : "err",
   );
 
@@ -92,13 +75,13 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
     pass,
     mode: "recorded",
     metrics: [
-      { label: "gate decisions correct", value: `${correct}/${SAMPLES.length}` },
-      { label: "fail-threshold", value: FAIL_THRESHOLD.toFixed(2) },
+      { label: "exit codes as expected", value: `${correct}/${SAMPLES.length}` },
+      { label: "threshold", value: DEFAULT_THRESHOLD.toFixed(2) },
       ...decisions.map((d) => ({ label: d.label, value: `exit ${d.exit}` })),
     ],
     summary: pass
-      ? `Gate at ${FAIL_THRESHOLD.toFixed(2)} blocked pr #142 (top score 0.91) and passed pr #189 and pr #207.`
-      : "The gate misjudged at least one PR.",
+      ? `At the default ${DEFAULT_THRESHOLD.toFixed(2)}, the gate blocked the description where every claim was wrong and let through the one with a single wrong claim in three.`
+      : "At least one exit code was not the expected one.",
   };
 };
 
@@ -106,45 +89,44 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
 // Figure body — the workflow step, a movable threshold, three sample PRs,
 // and the exit code that follows.
 //
-// Accent discipline: the threshold is the one live, visitor-driven thing in
-// this figure, so the route colour marks it and only it — in the workflow
-// snippet, on the slider, and as the tick every claim bar is measured against.
-// A blocked claim is a failure state and wears --fail, never the accent.
+// Accent discipline: the threshold is the one visitor-driven thing in this
+// figure, so the accent marks it and only it: in the workflow snippet, on the
+// slider, and as the tick the score bar is measured against.
 // ---------------------------------------------------------------------------
 
-const LABEL = "text-[0.6875rem] uppercase tracking-[0.18em] text-muted";
+const LABEL = "demo-label";
 
 export default function ChainCheckActionCheck() {
   const [pick, setPick] = useState(0);
-  const [threshold, setThreshold] = useState(FAIL_THRESHOLD);
+  const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const sample = SAMPLES[pick];
   const decision = gate(sample.claims, threshold);
 
   return (
-    <div className="mono p-4 sm:p-5">
+    <div className="mono px-4 py-5 sm:p-7">
       <p className={LABEL}>the workflow step</p>
       <pre className="mt-3 border-l border-rule pl-3.5 text-[0.75rem] leading-relaxed text-ink-soft">
         <span className="text-muted">- uses: </span>pauti04/chaincheck-action@v1{"\n"}
         <span className="text-muted">  with:</span>
         {"\n"}
-        <span className="text-muted">    fail-threshold: </span>
+        <span className="text-muted">    threshold: </span>
         <span className="proj-ink">{threshold.toFixed(2)}</span>
       </pre>
 
       <div className="mt-5 border-t border-rule pt-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <label htmlFor="chk06-threshold" className={LABEL}>
+          <label htmlFor="chk03-threshold" className={LABEL}>
             threshold
           </label>
           <input
-            id="chk06-threshold"
+            id="chk03-threshold"
             type="range"
             min={0}
             max={1}
             step={0.05}
             value={threshold}
             onChange={(e) => setThreshold(parseFloat(e.target.value))}
-            className="proj-accent max-w-[10rem] min-w-[7rem] flex-1"
+            className="proj-accent h-6 max-w-[10rem] min-w-[7rem] flex-1"
           />
           <span className="proj-ink text-[0.8125rem]">{threshold.toFixed(2)}</span>
         </div>
@@ -152,11 +134,11 @@ export default function ChainCheckActionCheck() {
         <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="sample PR picker">
           {SAMPLES.map((s, i) => (
             <button
-              key={s.label}
+              key={s.id}
               type="button"
               aria-pressed={i === pick}
               onClick={() => setPick(i)}
-              className={`rounded-full border px-2.5 py-1 text-[0.6875rem] transition-colors ${
+              className={`rounded-full border px-2.5 py-1 text-[0.75rem] transition-colors ${
                 i === pick
                   ? "border-ink-soft bg-panel text-ink"
                   : "border-rule text-muted hover:border-ink-soft hover:text-ink-soft"
@@ -170,80 +152,69 @@ export default function ChainCheckActionCheck() {
 
       <div className="mt-5 border-t border-rule pt-4">
         <p className={LABEL}>claims in the description</p>
-        <div className="mt-3 space-y-2">
+        <ul className="mt-3 space-y-2.5">
           {sample.claims.map((c) => {
-            const blocked = c.score >= threshold;
+            const bad = fails(c);
             return (
-              <div
-                key={c.id}
-                className="flex flex-col gap-1 sm:grid sm:grid-cols-[1rem_minmax(0,1fr)_6rem_auto] sm:items-center sm:gap-x-3"
+              <li
+                key={c.claim}
+                className="flex flex-col gap-1 sm:grid sm:grid-cols-[1rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-3"
               >
                 <div className="flex items-baseline gap-x-2 sm:contents">
                   <span
                     aria-hidden="true"
-                    className={`text-[0.75rem] ${blocked ? "text-fail" : "text-muted"}`}
+                    className={`text-[0.75rem] ${bad ? "text-fail" : "text-muted"}`}
                   >
-                    {blocked ? "✗" : "✓"}
+                    {bad ? "✗" : "✓"}
                   </span>
                   <span
-                    className={`min-w-0 text-[0.75rem] break-words ${blocked ? "text-ink" : "text-ink-soft"}`}
+                    className={`min-w-0 text-[0.75rem] break-words ${bad ? "text-ink" : "text-ink-soft"}`}
                   >
-                    {c.text}
+                    {c.claim}
                   </span>
                 </div>
                 <span
-                  aria-hidden="true"
-                  className="relative hidden h-1 rounded-full bg-rule sm:block"
+                  className={`pl-[1.5rem] text-[0.75rem] sm:pl-0 sm:text-right ${bad ? "text-ink" : "text-muted"}`}
                 >
-                  <span
-                    className={`block h-1 rounded-full ${blocked ? "bg-fail" : "bg-ink-soft"}`}
-                    style={{ width: `${Math.max(3, c.score * 100)}%` }}
-                  />
-                  <span
-                    className="proj-fill absolute -top-1 -bottom-1 w-px"
-                    style={{ left: `${threshold * 100}%` }}
-                  />
+                  {c.label} {c.confidence.toFixed(2)}
                 </span>
-                <span
-                  className={`pl-[1.5rem] text-[0.75rem] sm:pl-0 sm:text-right ${
-                    blocked ? "text-ink" : "text-muted"
-                  }`}
-                >
-                  {c.score.toFixed(2)}
-                </span>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
 
       <div className="mt-5 border-t border-rule pt-4" aria-live="polite">
-        <p className={LABEL}>gate decision</p>
-        {decision.exit === 1 ? (
-          <p className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-[0.9375rem] text-fail">
-              <span aria-hidden="true">✗ </span>exit 1
-            </span>
-            <span className="text-[0.75rem] text-muted">
-              {decision.failed.length} claim{decision.failed.length > 1 ? "s" : ""} at or above{" "}
-              {threshold.toFixed(2)}, merge blocked
-            </span>
-          </p>
-        ) : (
-          <p className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-[0.9375rem] text-ink">
-              <span aria-hidden="true">✓ </span>exit 0
-            </span>
-            <span className="text-[0.75rem] text-muted">
-              all claims below {threshold.toFixed(2)}, merge allowed
-            </span>
-          </p>
-        )}
+        <p className={LABEL}>one score for the description</p>
+        <div className="mt-3 flex items-center gap-x-3">
+          <span aria-hidden="true" className="relative h-1 flex-1 rounded-full bg-rule">
+            <span
+              className={`block h-1 rounded-full ${decision.exit === 1 ? "bg-fail" : "bg-ink-soft"}`}
+              style={{ width: `${Math.max(1, decision.score * 100)}%` }}
+            />
+            <span
+              className="proj-fill absolute -top-1 -bottom-1 w-px"
+              style={{ left: `${threshold * 100}%` }}
+            />
+          </span>
+          <span className="text-[0.8125rem] text-ink">{decision.score.toFixed(2)}</span>
+        </div>
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className={`text-[0.9375rem] ${decision.exit === 1 ? "text-fail" : "text-ink"}`}>
+            <span aria-hidden="true">{decision.exit === 1 ? "✗ " : "✓ "}</span>exit {decision.exit}
+          </span>
+          <span className="text-[0.75rem] text-muted">
+            {decision.exit === 1
+              ? `at or above ${threshold.toFixed(2)}, merge blocked`
+              : `below ${threshold.toFixed(2)}, merge allowed`}
+          </span>
+        </p>
       </div>
 
-      <p className="mt-5 max-w-[62ch] border-t border-rule pt-3 text-[0.6875rem] leading-relaxed text-muted">
-        Per-claim scores come from the same detection core as CHK-05, recorded. The gate arithmetic
-        runs here. Move the threshold and the exit code follows.
+      <p className="mt-5 max-w-[62ch] border-t border-rule pt-3 text-[0.75rem] leading-relaxed text-muted">
+        {sample.id === "pr-one-wrong"
+          ? "One false claim out of three averages down to 0.33, so the default threshold lets it through. Drag it below 0.33 and the same PR is blocked."
+          : "The PRs are samples. Labels and confidences are recorded output from ChainCheck's local detector, and the gate arithmetic runs here."}
       </p>
     </div>
   );

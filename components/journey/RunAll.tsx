@@ -20,10 +20,10 @@ export default function RunAll() {
         disabled={runningAll}
         aria-label={`Run all ${total} checks, top to bottom`}
       >
-        {runningAll ? "running…" : `run all ${total}`}
+        {runningAll ? "Running…" : `Run all ${total}`}
       </button>
-      <span className="mono text-[0.8125rem] text-muted">
-        {passCount}/{total} passing
+      <span className="meta text-ink">
+        {passCount} of {total} passing
       </span>
     </div>
   );

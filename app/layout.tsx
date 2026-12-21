@@ -1,32 +1,33 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Special_Gothic, Special_Gothic_Expanded_One } from "next/font/google";
 
 import SiteNav from "@/components/SiteNav";
 import { CONTACT } from "@/lib/claims";
 import "./globals.css";
 
 // ---------------------------------------------------------------------------
-// THE TYPE CASE.
+// Type. All of it is downloaded at build and served from this site, each with a
+// size-matched fallback so nothing jumps while it loads.
 //
-// Two faces, self-hosted at build by next/font — no network at runtime, and
-// each one carries a metric-adjusted local fallback, so no CLS. Both are
-// preloaded, because both paint above the fold.
+//   Special Gothic Expanded One   names, sections and big numbers
+//   Special Gothic                everything you read (same family, normal width)
+//   IBM Plex Mono                 code and data, inside the demos
 //
-// The layout does not decide how they are used. It only opens the case:
-// app/themes/a.css maps them onto the contract variables --font-display /
-// --font-body / --font-mono, and globals.css reads only those three.
-//
-// (next/font requires every option to be a written literal, which is why the
-// fallback stacks are spelled out rather than hoisted into constants.)
+// app/themes/livery.css maps them onto --font-display, --font-body, --font-mono.
 // ---------------------------------------------------------------------------
 
-// Archivo — a grotesque drawn for signage and government forms, so it holds
-// its shape at 11px and at 120px. Loaded WITH its width axis: a headline can
-// be set in a genuinely narrower or wider cut of the same face instead of
-// reaching for a second family.
-const archivo = Archivo({
-  variable: "--ff-archivo",
+const display = Special_Gothic_Expanded_One({
+  variable: "--ff-display",
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  preload: true,
+  fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+});
+
+const gothic = Special_Gothic({
+  variable: "--ff-gothic",
   subsets: ["latin"],
   axes: ["wdth"],
   display: "swap",
@@ -34,23 +35,21 @@ const archivo = Archivo({
   fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
 
-// IBM Plex Mono — engineering mono with humanist joints. Reads as a working
-// tool rather than as a typographic costume.
 const plexMono = IBM_Plex_Mono({
   variable: "--ff-plex-mono",
   weight: ["400", "500", "600"],
   subsets: ["latin"],
   display: "swap",
-  preload: true,
+  preload: false,
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
 });
 
-const FONT_VARS = `${archivo.variable} ${plexMono.variable}`;
+const FONT_VARS = `${display.variable} ${gothic.variable} ${plexMono.variable}`;
 
 // The fixed site nav (components/SiteNav.tsx) is exactly this tall. It is
 // published on <html> as --nav-h so any route can read it; the nav itself
 // leaves a spacer of this height in the flow on every route except "/".
-const NAV_H = "3.25rem";
+const NAV_H = "4.25rem";
 
 // The site is served from a sub-path on GitHub Pages (see .github/workflows/
 // pages.yml). Absolute metadata URLs have to know that, and Turbopack does not
@@ -62,9 +61,9 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 // pauti04.github.io/portfolio-v2/ URL here once the CNAME is live.
 const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "https://pauti.dev";
 
-const TITLE = "Parth Auti — software engineer, available December 2026";
+const TITLE = "Parth Auti, software engineer, available now";
 const DESCRIPTION =
-  "Pune to Manipal to Charlotte: 9,083 miles, three cities, and eight systems that run — each one demonstrated live in this page. Parth Auti, B.S. Computer Science at UNC Charlotte, available December 2026.";
+  "Pune to Manipal to Charlotte: 9,083 miles, three cities, and eight systems, each with a demo you can run on the page. Parth Auti, B.S. Computer Science, UNC Charlotte, December 2026. Available now.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "./" },
@@ -96,9 +95,9 @@ export const metadata: Metadata = {
   },
 };
 
-// Browser chrome painted to the actual --ground (app/themes/a.css).
+// Browser chrome in the colour at the top of the sky (app/themes/livery.css).
 export const viewport: Viewport = {
-  themeColor: "#1E2438",
+  themeColor: "#A9C7F5",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

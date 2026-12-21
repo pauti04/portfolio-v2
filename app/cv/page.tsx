@@ -27,9 +27,9 @@ import {
 } from "./resume";
 
 export const metadata: Metadata = {
-  title: "CV — Parth Auti",
+  title: "CV, Parth Auti",
   description:
-    "Parth Auti — CV. AI agent reliability & applied ML. CS new grad, December 2026. Reflight, ChainCheck (PyPI), CostDNA, Bourse.",
+    "CV of Parth Auti. AI agent reliability & applied ML. CS new grad, December 2026. Reflight, ChainCheck (PyPI), CostDNA, Bourse.",
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -45,7 +45,7 @@ function fmtMonth(s: string) {
 /** Section with a small-caps label rail on the left; stacks on narrow screens. */
 function CvSection({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section className="cv-rule grid gap-x-8 gap-y-2 border-t pt-4 sm:grid-cols-[7.5rem_minmax(0,1fr)] print:grid-cols-[7.5rem_minmax(0,1fr)]">
+    <section className="cv-rule grid gap-x-8 gap-y-2 border-t pt-4 first:border-t-0 first:pt-0 sm:grid-cols-[7.5rem_minmax(0,1fr)] print:grid-cols-[7.5rem_minmax(0,1fr)]">
       <h2 className="smallcaps cv-mute">{label}</h2>
       <div className="min-w-0">{children}</div>
     </section>
@@ -56,32 +56,20 @@ export default function CvPage() {
   const generated = new Date().toISOString().slice(0, 10);
 
   return (
-    <main className="cv-sheet min-h-screen">
+    <main className="cv-page">
       {/* On screen SiteNav's spacer already clears the fixed bar; on paper there is no bar. */}
-      <div className="mx-auto w-full max-w-[50rem] px-5 py-8 sm:px-8 print:max-w-none print:p-0">
-        {/* controls — never printed */}
-        <nav
-          aria-label="cv controls"
-          className="mono mb-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-[0.8125rem] print:hidden"
-        >
-          <span className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-            <Link href="/" className="cv-link">
-              <span aria-hidden="true">← </span>the journey
-            </Link>
-            <Link href="/writing" className="cv-link cv-mute">
-              writing
-            </Link>
-          </span>
+      <div className="cv-sheet mx-auto w-full max-w-[56rem] px-5 py-8 sm:px-14 sm:py-14 print:max-w-none print:p-0">
+        <div className="mb-8 flex justify-end print:hidden">
           <PdfButton />
-        </nav>
+        </div>
 
         {/* sheet header */}
         <header className="cv-hair mb-8 flex flex-col gap-4 border-b-2 pb-5 sm:flex-row sm:items-end sm:justify-between print:flex-row print:items-end print:justify-between">
           <div>
-            <h1 className="city-type cv-ink text-[2.25rem] print:text-3xl">{CONTACT.name}</h1>
+            <h1 className="city-type cv-ink text-[clamp(2.25rem,7vw,3.5rem)] print:text-3xl">{CONTACT.name}</h1>
             <p className="cv-dim mt-2 text-sm">{CONTACT.role}</p>
           </div>
-          <ul className="mono cv-dim space-y-0.5 text-xs leading-relaxed sm:text-right print:text-right">
+          <ul className="meta cv-dim space-y-0.5 text-xs leading-relaxed sm:text-right print:text-right">
             <li>
               <a href={`mailto:${CONTACT.email}`} className="cv-link">
                 {CONTACT.email}
@@ -110,12 +98,12 @@ export default function CvPage() {
             <ul className="space-y-3.5">
               {EDUCATION.map((e) => (
                 <li key={e.school}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 sm:flex-nowrap">
                     <p className="text-sm">
                       <strong className="font-semibold">{e.school}</strong>
-                      <span className="cv-dim"> — {e.degree}</span>
+                      <span className="cv-dim">, {e.degree}</span>
                     </p>
-                    <span className="mono cv-mute shrink-0 text-[0.72rem] tabular-nums">
+                    <span className="meta cv-mute shrink-0 text-[0.72rem] tabular-nums">
                       {fmtMonth(e.start)} – {fmtMonth(e.end)}
                     </span>
                   </div>
@@ -137,12 +125,12 @@ export default function CvPage() {
             <ul className="space-y-4">
               {EXPERIENCE.map((x) => (
                 <li key={x.company + x.role}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 sm:flex-nowrap">
                     <p className="text-sm">
                       <strong className="font-semibold">{x.company}</strong>
-                      <span className="cv-dim"> — {x.role}</span>
+                      <span className="cv-dim">, {x.role}</span>
                     </p>
-                    <span className="mono cv-mute shrink-0 text-[0.72rem] tabular-nums">
+                    <span className="meta cv-mute shrink-0 text-[0.72rem] tabular-nums">
                       {fmtMonth(x.start)} – {fmtMonth(x.end)}
                     </span>
                   </div>
@@ -150,8 +138,8 @@ export default function CvPage() {
                   <ul className="mt-1.5 space-y-1">
                     {x.bullets.map((b, i) => (
                       <li key={i} className="flex gap-2.5 text-[0.85rem] leading-relaxed">
-                        <span aria-hidden="true" className="mono cv-mute select-none">
-                          —
+                        <span aria-hidden="true" className="cv-mute select-none">
+                          •
                         </span>
                         <span>{b}</span>
                       </li>
@@ -166,17 +154,17 @@ export default function CvPage() {
             <ul className="space-y-3.5">
               {PROJECTS.map((p) => (
                 <li key={p.name}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 sm:flex-nowrap">
                     <p className="text-sm">
                       <strong className="font-semibold">{p.name}</strong>
-                      <span className="cv-dim"> — {p.tagline}</span>
+                      <span className="cv-dim">. {p.tagline}</span>
                     </p>
-                    <span className="mono cv-mute shrink-0 text-[0.72rem] tabular-nums">
+                    <span className="meta cv-mute shrink-0 text-[0.72rem] tabular-nums">
                       {p.year}
                     </span>
                   </div>
                   <p className="mt-0.5 text-[0.85rem] leading-relaxed">{p.blurb}</p>
-                  <p className="mono cv-mute mt-1 text-[0.7rem] leading-relaxed">
+                  <p className="meta cv-mute mt-1 text-[0.7rem] leading-relaxed">
                     {p.stack} ·{" "}
                     <a href={p.repo} className="cv-link">
                       {p.repo.replace("https://", "")}
@@ -217,10 +205,10 @@ export default function CvPage() {
             <ul className="grid grid-cols-1 gap-x-8 gap-y-1 text-[0.85rem] sm:grid-cols-2 print:grid-cols-2">
               {CERTIFICATIONS.map((c) => (
                 <li key={c.issuer + c.name} className="flex items-baseline gap-2.5">
-                  <span className="mono cv-mute w-[4.5rem] shrink-0 text-[0.7rem]">{c.issuer}</span>
+                  <span className="meta cv-mute w-[4.5rem] shrink-0 text-[0.7rem]">{c.issuer}</span>
                   <span>
                     <span className="font-medium">{c.name}</span>
-                    {c.code && <span className="mono cv-mute text-[0.72rem]"> · {c.code}</span>}
+                    {c.code && <span className="meta cv-mute text-[0.72rem]"> · {c.code}</span>}
                   </span>
                 </li>
               ))}
@@ -231,12 +219,12 @@ export default function CvPage() {
             <ul className="space-y-1 text-[0.85rem] leading-relaxed">
               {AWARDS.map((a) => (
                 <li key={a.name} className="flex items-baseline gap-2.5">
-                  <span className="mono cv-mute w-10 shrink-0 text-[0.72rem] tabular-nums">
+                  <span className="meta cv-mute w-10 shrink-0 text-[0.72rem] tabular-nums">
                     {a.year}
                   </span>
                   <span>
                     <span className="font-medium">{a.name}</span>
-                    {a.note && <span className="cv-dim"> — {a.note}</span>}
+                    {a.note && <span className="cv-dim">. {a.note}</span>}
                   </span>
                 </li>
               ))}
@@ -247,8 +235,8 @@ export default function CvPage() {
             <ul className="space-y-1">
               {LOOKING_FOR.map((line) => (
                 <li key={line} className="flex gap-2.5 text-[0.85rem] leading-relaxed">
-                  <span aria-hidden="true" className="mono cv-mute select-none">
-                    —
+                  <span aria-hidden="true" className="cv-mute select-none">
+                    •
                   </span>
                   <span>{line}</span>
                 </li>
@@ -269,29 +257,41 @@ export default function CvPage() {
           </CvSection>
         </div>
 
-        <footer className="mono cv-rule cv-mute mt-10 flex flex-wrap items-baseline justify-between gap-2 border-t pt-3 text-[0.68rem]">
-          <span>Web version: every project claim on the front page is executable.</span>
+        <footer className="meta cv-rule cv-mute mt-10 flex flex-wrap items-baseline justify-between gap-2 border-t pt-3 text-[0.68rem]">
+          <span>Sources for the project numbers: pauti.dev/proof.</span>
           <span>Generated {generated}</span>
         </footer>
 
-        <p className="mono mt-8 text-[0.8125rem] print:hidden">
-          <Link href="/" className="cv-link cv-mute">
-            <span aria-hidden="true">← </span>back to the journey
+        <p className="mt-8 print:hidden">
+          <Link href="/" className="cv-link font-bold">
+            Back to the work
           </Link>
         </p>
       </div>
 
       <style>{`
-        /* One markup tree, two palettes. Screen: the Blueprint tokens.
+        /* One markup tree, two palettes. Screen: a light sheet on the sky.
            Print: black ink on white paper, and nothing else. */
+        .cv-page { padding: 1rem var(--page-x) 6rem; }
         .cv-sheet {
           --cv-ink: var(--ink);
           --cv-dim: var(--ink-soft);
           --cv-mute: var(--muted);
-          --cv-rule: var(--rule);
-          --cv-hair: var(--ink-soft);
-          background: var(--ground);
+          --cv-rule: var(--rule-soft);
+          --cv-hair: var(--ink);
+          border-radius: var(--radius);
+          background: var(--panel);
+          box-shadow: 0 40px 70px -48px rgb(11 21 51 / 0.7);
           color: var(--cv-ink);
+        }
+        /* the sheet is sized for paper; on a screen everything comes up a step */
+        @media screen and (min-width: 640px) {
+          .cv-sheet .text-sm,
+          .cv-sheet [class*="text-[0.8"] { font-size: 1rem; }
+          .cv-sheet .text-xs,
+          .cv-sheet [class*="text-[0.7"],
+          .cv-sheet [class*="text-[0.6"] { font-size: 0.875rem; }
+          .cv-sheet section + section { margin-top: 2.25rem; padding-top: 1.5rem; }
         }
         .cv-ink { color: var(--cv-ink); }
         .cv-dim { color: var(--cv-dim); }
@@ -299,15 +299,13 @@ export default function CvPage() {
         .cv-rule { border-color: var(--cv-rule); }
         .cv-hair { border-color: var(--cv-hair); }
 
-        /* The site's .quiet-link, redrawn on the swappable --cv-* palette so
-           the same underline prints as grey-on-white. Same offset, same
-           hairline, same hover/focus step (rule → dim, text → ink). */
+        /* The site's link, on the sheet's own colours so it prints grey on white. */
         .cv-link {
           color: inherit;
           border-radius: 2px;
           text-decoration: underline;
           text-decoration-thickness: 1px;
-          text-decoration-color: var(--cv-rule);
+          text-decoration-color: var(--cv-mute);
           text-underline-offset: 0.28em;
           transition: text-decoration-color 180ms ease, color 180ms ease;
         }
@@ -321,12 +319,15 @@ export default function CvPage() {
 
         @media print {
           html, body { background: #fff !important; }
+          .cv-page { padding: 0; }
           .cv-sheet {
             --cv-ink: #151515;
             --cv-dim: #464646;
             --cv-mute: #6c6c6c;
             --cv-rule: #d8d8d8;
             --cv-hair: #151515;
+            border-radius: 0;
+            box-shadow: none;
             background: #fff !important;
             color: #151515 !important;
             min-height: 0;

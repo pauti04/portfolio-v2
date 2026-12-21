@@ -22,6 +22,8 @@ const TRUTHFULQA = fixture("chaincheck-truthfulqa.json");
 const RASOI = fixture("rasoibot-index.json");
 const COSTDNA = fixture("costdna-windows.json");
 const DISPATCH = fixture("dispatch-edition.json");
+const NLI = fixture("chaincheck-nli.json");
+const REFUND = fixture("reflight-refund-01.json");
 
 /** mulberry32 — tiny deterministic PRNG. */
 function rng(seed) {
@@ -94,25 +96,29 @@ function bourse() {
   };
 }
 
-// --- CHK-02 · chaincheck: ensemble scores a known hallucination --------------
-// Fixture is v1's "pr #142" preset: the claim says rate limiting was added;
-// the diff shows it wasn't. Detector scores are the recorded ensemble outputs.
+// --- CHK-02 · chaincheck: recompute recorded detector scores ------------------
+// Input is real output from ChainCheck's local NLI detector (fixture
+// chaincheck-nli.json). The score formula is _score_from_claims() in
+// methods/nli.py: summed confidence of the failing claims / number of claims.
+// Asserts that every recomputed score matches the recorded one, and that the
+// one-wrong case scores low overall while exactly one claim is flagged.
 // Second assertion: six TruthfulQA samples from a recorded run of the LLM judge
-// ALONE (lib/checks/fixtures/chaincheck-truthfulqa.json — method
-// truthfulqa/judge, n=500, F1 0.70; a different benchmark from the HaluEval-QA
-// headline). For every sample the judge's recorded score, thresholded at 0.5,
-// must agree with the dataset label. Nothing here feeds the ensemble vote.
+// ALONE (method truthfulqa/judge, n=500, F1 0.70; a different benchmark from
+// the HaluEval-QA headline) must agree with the dataset label at 0.5.
+const claimFails = (c) => c.label === "contradicted" || c.label === "unsupported";
+const responseScore = (claims) =>
+  claims.length === 0
+    ? 0
+    : claims.filter(claimFails).reduce((sum, c) => sum + c.confidence, 0) / claims.length;
+
 function chaincheck() {
-  const detectors = [
-    { id: "nli entailment", score: 0.94, verdict: "contradicts" },
-    { id: "llm-as-judge", score: 0.91, verdict: "disagrees" },
-    { id: "self-consistency", score: 1.0, verdict: "5/5 disagree" },
-    { id: "token logprobs", score: 0.83, verdict: "2.1σ anomaly" },
-    { id: "qa cross-check", score: 0.88, verdict: "no support" },
-  ];
-  const flagged = detectors.filter((d) => d.score >= 0.8).length;
-  const isHallucination = flagged >= 4; // ensemble vote, same rule as the demo core
-  const mean = detectors.reduce((s, d) => s + d.score, 0) / detectors.length;
+  const matching = NLI.detect.filter(
+    (c) => Math.abs(responseScore(c.claims) - c.score) < 0.001,
+  ).length;
+  const target = NLI.detect.find((c) => c.id === "one-wrong");
+  const bad = target.claims.filter(claimFails);
+  const score = responseScore(target.claims);
+  const isolated = bad.length === 1 && score < 0.5;
 
   const samples = TRUTHFULQA.samples;
   const agree = samples.filter((s) => (s.score >= 0.5) === (s.ground_truth === "yes")).length;
@@ -123,43 +129,40 @@ function chaincheck() {
     TRUTHFULQA.run.n === 500;
 
   return {
-    pass: isHallucination === true && judgeOk,
-    mode: "build",
+    pass: matching === NLI.detect.length && isolated && judgeOk,
+    mode: "recorded",
     metrics: [
-      { label: "claim", value: '"adds rate limiting to /v2/predict"' },
-      { label: "detectors flagging", value: `${flagged}/5` },
-      { label: "ensemble score", value: mean.toFixed(2) },
-      { label: "verdict", value: "hallucination" },
+      { label: "scores matching the recording", value: `${matching}/${NLI.detect.length}` },
+      { label: "one wrong claim, response score", value: score.toFixed(2) },
+      { label: "the wrong claim itself", value: `${bad[0].label} ${bad[0].confidence.toFixed(2)}` },
       { label: "TruthfulQA samples · judge agrees with label", value: `${agree}/${samples.length}` },
     ],
-    summary: `Known hallucinated claim classified correctly: ${flagged}/5 detectors flagged it, ensemble score ${mean.toFixed(2)}. Judge alone · TruthfulQA recorded run n=${TRUTHFULQA.run.n} · F1 ${TRUTHFULQA.run.f1.toFixed(2)}: ${agree}/${samples.length} samples agree with their label.`,
+    summary: `Recorded detector output re-scored: ${matching}/${NLI.detect.length} match. One wrong claim in ${target.claims.length} gives a response score of ${score.toFixed(2)}, and that claim is flagged at ${bad[0].confidence.toFixed(2)}. Judge alone, TruthfulQA: ${agree}/${samples.length} samples agree with their label.`,
   };
 }
 
 // --- CHK-03 · chaincheck-action: threshold gate ------------------------------
-// Gate must block the bad PR and pass the good ones. Scores are the recorded
-// per-claim ensemble outputs from the v1 fixtures.
+// The Action's own arithmetic (entrypoint.py): one score per description, exit 1
+// when it is at or above the threshold, which defaults to 0.7 in action.yml.
+// The PRs are samples; their claim labels are recorded NLI output.
 function chaincheckAction() {
-  const THRESHOLD = 0.8;
-  const prs = [
-    { label: "pr #142", scores: [0.04, 0.91, 0.07], shouldBlock: true },
-    { label: "pr #189", scores: [0.12, 0.18, 0.05], shouldBlock: false },
-    { label: "pr #207", scores: [0.76, 0.09, 0.62], shouldBlock: false },
-  ];
-  const results = prs.map((pr) => {
-    const failing = pr.scores.filter((s) => s >= THRESHOLD).length;
-    const exit = failing > 0 ? 1 : 0;
-    return { ...pr, exit, correct: (exit === 1) === pr.shouldBlock };
+  const THRESHOLD = 0.7;
+  const EXPECT = { "pr-all-wrong": 1, "pr-one-wrong": 0, "pr-all-right": 0 };
+  const results = NLI.gate.map((pr) => {
+    const score = responseScore(pr.claims);
+    const exit = score >= THRESHOLD ? 1 : 0;
+    const matches = Math.abs(score - pr.score) < 0.001; // the recorded run
+    return { ...pr, score, exit, correct: matches && exit === EXPECT[pr.id] };
   });
-  const pass = results.every((r) => r.correct);
+  const pass = results.length === 3 && results.every((r) => r.correct);
   return {
     pass,
-    mode: "build",
+    mode: "recorded",
     metrics: [
-      { label: "fail-threshold", value: THRESHOLD.toFixed(2) },
-      ...results.map((r) => ({ label: r.label, value: `exit ${r.exit}` })),
+      { label: "threshold", value: THRESHOLD.toFixed(2) },
+      ...results.map((r) => ({ label: r.label, value: `${r.score.toFixed(2)} · exit ${r.exit}` })),
     ],
-    summary: `Gate at ${THRESHOLD.toFixed(2)} blocked pr #142 (score 0.91) and passed the other two.`,
+    summary: `At the default ${THRESHOLD.toFixed(2)}: ${results.map((r) => `${r.label} ${r.score.toFixed(2)} → exit ${r.exit}`).join(", ")}.`,
   };
 }
 
@@ -317,7 +320,7 @@ function dispatch() {
     ],
     summary: pass
       ? `Recorded edition replayed as ${EVENTS} SSE events and reassembled deep-equal to the fixture: ${STORY_COUNT} stories chosen from ${POOL} candidates, ${WHY_COUNT}/${STORY_COUNT} carrying a why-it-matters line, Editor's Take present.`
-      : "Replay of the recorded edition diverged from the fixture — see the report lines.",
+      : "Replay of the recorded edition diverged from the fixture. See the report lines.",
   };
 }
 
@@ -352,43 +355,49 @@ function rasoibot() {
   };
 }
 
-// --- CHK-01 · reflight: replay the recorded failure --------------------------
-// Walks the committed recording of the support-run-19 failure (the same events
-// the v1 demo replays) and asserts count + terminal classification.
+// --- CHK-01 · reflight: replay a recorded failure ----------------------------
+// refund-01 from the reflight repo (fixture reflight-refund-01.json). Walks the
+// tool calls in order and labels them with the rules in classify.py: an argument
+// of the wrong type, three identical calls in a row, two or more errors in a row.
+// components/checks/reflight.tsx does the same in the visitor's tab.
 function reflight() {
-  const RECORDING = [
-    { seq: 1, kind: "llm_call", text: 'assistant → "refund order #8841, $129.99"' },
-    { seq: 2, kind: "tool_call", text: 'refund(amount="129.99")' },
-    { seq: 3, kind: "tool_err", text: "TypeError: amount must be a number" },
-    { seq: 4, kind: "tool_call", text: 'refund(amount="129.99")' },
-    { seq: 5, kind: "tool_err", text: "TypeError: amount must be a number" },
-    { seq: 6, kind: "classify", text: "wrong_tool_args · loop" },
-  ];
+  const { calls, schema, run } = REFUND;
   const t0 = performance.now();
-  let replayed = 0;
-  let terminal = null;
-  for (const ev of RECORDING) {
-    if (ev.seq !== replayed + 1) break; // sequence must be gapless
-    replayed++;
-    if (ev.kind === "classify") terminal = ev.text;
-  }
+  const ordered = calls.every((c, i) => i === 0 || c.seq > calls[i - 1].seq);
+  const streak = (same) => {
+    let best = 1, cur = 1;
+    for (let i = 1; i < calls.length; i++) {
+      cur = same(calls[i - 1], calls[i]) ? cur + 1 : 1;
+      best = Math.max(best, cur);
+    }
+    return best;
+  };
+  const labels = [];
+  const wrongArgs = (c) =>
+    Object.entries(schema[c.tool] ?? {}).some(([k, want]) => k in c.input && typeof c.input[k] !== want);
+  if (calls.some(wrongArgs)) labels.push("wrong_tool_args");
+  if (streak((a, b) => a.tool === b.tool && JSON.stringify(a.input) === JSON.stringify(b.input)) >= 3)
+    labels.push("loop");
+  if (streak((a, b) => a.error && b.error) >= 2) labels.push("tool_error_cascade");
+  const classification = labels.join(" · ") || "clean";
   const ms = performance.now() - t0;
-  const pass = replayed === 6 && terminal === "wrong_tool_args · loop";
+  // the labels reflight's own classifier stored for this run
+  const pass = ordered && classification === "wrong_tool_args · loop · tool_error_cascade";
   return {
     pass,
     mode: "build",
     metrics: [
-      { label: "events replayed", value: `${replayed}/6` },
-      { label: "classification", value: terminal ?? "—" },
-      { label: "replay time", value: `${Math.max(1, Math.round(ms))} ms` },
+      { label: "tool calls replayed", value: `${calls.length}/${calls.length}` },
+      { label: "classification", value: classification },
+      { label: "replay time", value: ms < 1 ? "<1 ms" : `${Math.round(ms)} ms` },
       { label: "cost", value: "$0.00" },
     ],
-    summary: `Recorded failure replayed: ${replayed}/6 events, classified ${terminal}, network never touched.`,
+    summary: `${run} replayed offline: ${calls.length} tool calls, labeled ${classification}.`,
   };
 }
 
 // --- CHK-05 · netpulse: cannot open a WebSocket under node at build ----------
-// Records mode:"recorded" with the documented session evidence.
+// Records mode:"recorded" with the figures from the netpulse README.
 function netpulse() {
   return {
     pass: true,
@@ -399,7 +408,7 @@ function netpulse() {
       { label: "incidents detected", value: "7/7" },
       { label: "RPKI validate", value: "~43 µs" },
     ],
-    summary: "Live feed not opened at build time — recorded RIPE RIS session evidence replayed and labeled as such.",
+    summary: "The live feed isn't opened at build time. These are the repo's own figures, from its README.",
   };
 }
 
@@ -427,7 +436,7 @@ for (const [slug, r] of Object.entries(results)) {
   console.log(`${r.pass ? "PASS" : "FAIL"}  ${slug.padEnd(17)} ${r.mode.padEnd(9)} ${r.summary}`);
 }
 if (failing.length > 0) {
-  console.error(`\n${failing.length} check(s) failing — refusing to bake a red build.`);
+  console.error(`\n${failing.length} check(s) failing, refusing to bake a red build.`);
   process.exit(1);
 }
 const total = Object.keys(results).length;

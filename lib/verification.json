@@ -1,78 +1,74 @@
 {
-  "builtAt": "2026-09-14T04:22:55.076Z",
+  "builtAt": "2026-12-21T23:46:17.853Z",
   "results": {
     "reflight": {
       "pass": true,
       "mode": "build",
       "metrics": [
         {
-          "label": "events replayed",
-          "value": "6/6"
+          "label": "tool calls replayed",
+          "value": "5/5"
         },
         {
           "label": "classification",
-          "value": "wrong_tool_args · loop"
+          "value": "wrong_tool_args · loop · tool_error_cascade"
         },
         {
           "label": "replay time",
-          "value": "1 ms"
+          "value": "<1 ms"
         },
         {
           "label": "cost",
           "value": "$0.00"
         }
       ],
-      "summary": "Recorded failure replayed: 6/6 events, classified wrong_tool_args · loop, network never touched."
+      "summary": "refund-01 replayed offline: 5 tool calls, labeled wrong_tool_args · loop · tool_error_cascade."
     },
     "chaincheck": {
       "pass": true,
-      "mode": "build",
+      "mode": "recorded",
       "metrics": [
         {
-          "label": "claim",
-          "value": "\"adds rate limiting to /v2/predict\""
+          "label": "scores matching the recording",
+          "value": "3/3"
         },
         {
-          "label": "detectors flagging",
-          "value": "5/5"
+          "label": "one wrong claim, response score",
+          "value": "0.33"
         },
         {
-          "label": "ensemble score",
-          "value": "0.91"
-        },
-        {
-          "label": "verdict",
-          "value": "hallucination"
+          "label": "the wrong claim itself",
+          "value": "contradicted 1.00"
         },
         {
           "label": "TruthfulQA samples · judge agrees with label",
           "value": "6/6"
         }
       ],
-      "summary": "Known hallucinated claim classified correctly: 5/5 detectors flagged it, ensemble score 0.91. Judge alone · TruthfulQA recorded run n=500 · F1 0.70: 6/6 samples agree with their label."
+      "summary": "Recorded detector output re-scored: 3/3 match. One wrong claim in 3 gives a response score of 0.33, and that claim is flagged at 1.00. Judge alone, TruthfulQA: 6/6 samples agree with their label."
     },
     "chaincheck-action": {
       "pass": true,
-      "mode": "build",
+      "mode": "recorded",
       "metrics": [
         {
-          "label": "fail-threshold",
-          "value": "0.80"
+          "label": "threshold",
+          "value": "0.70"
         },
         {
-          "label": "pr #142",
-          "value": "exit 1"
+          "label": "every claim wrong",
+          "value": "0.99 · exit 1"
         },
         {
-          "label": "pr #189",
-          "value": "exit 0"
+          "label": "one of three wrong",
+          "value": "0.33 · exit 0"
         },
         {
-          "label": "pr #207",
-          "value": "exit 0"
+          "label": "every claim right",
+          "value": "0.00 · exit 0"
         }
       ],
-      "summary": "Gate at 0.80 blocked pr #142 (score 0.91) and passed the other two."
+      "summary": "At the default 0.70: every claim wrong 0.99 → exit 1, one of three wrong 0.33 → exit 0, every claim right 0.00 → exit 0."
     },
     "bourse": {
       "pass": true,
@@ -80,7 +76,7 @@
       "metrics": [
         {
           "label": "ops/sec",
-          "value": "2.24M"
+          "value": "2.22M"
         },
         {
           "label": "orders",
@@ -95,7 +91,7 @@
           "value": "hold"
         }
       ],
-      "summary": "50k orders matched at 2.24M ops/sec on the build machine; book stayed sorted and uncrossed."
+      "summary": "50k orders matched at 2.22M ops/sec on the build machine; book stayed sorted and uncrossed."
     },
     "netpulse": {
       "pass": true,
@@ -118,7 +114,7 @@
           "value": "~43 µs"
         }
       ],
-      "summary": "Live feed not opened at build time — recorded RIPE RIS session evidence replayed and labeled as such."
+      "summary": "The live feed isn't opened at build time. These are the repo's own figures, from its README."
     },
     "costdna": {
       "pass": true,

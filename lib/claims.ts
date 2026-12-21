@@ -1,6 +1,7 @@
 // ----------------------------------------------------------------------------
-// All page content. Numbers are ported from v1 (/Users/pauti/portfolio,
-// lib/data.ts + lib/project-pages.ts) — never invented here.
+// All page content. Every number here was checked against its project's own
+// repo on 2026-12-21. `source` is required on every row, so a number without a
+// link to where it comes from doesn't compile. /proof prints all of them.
 // ----------------------------------------------------------------------------
 
 export const CHECK_SLUGS = [
@@ -16,7 +17,26 @@ export const CHECK_SLUGS = [
 
 export type CheckSlug = (typeof CHECK_SLUGS)[number];
 
-export type EvidenceRow = { metric: string; value: string; note: string };
+/**
+ * What kind of evidence stands behind a number.
+ *   measured  the repo has the benchmark, script or result file it came from
+ *   code      a property you can read in the source
+ *   stated    written in the repo, but without the raw data next to it
+ */
+export type ProofKind = "measured" | "code" | "stated";
+
+export type EvidenceRow = {
+  metric: string;
+  value: string;
+  note: string;
+  kind: ProofKind;
+  source: { label: string; href: string };
+};
+
+const gh = (repo: string, path: string, label: string) => ({
+  label,
+  href: `https://github.com/pauti04/${repo}${path}`,
+});
 
 export type Claim = {
   /** "CHK-01" … "CHK-07" */
@@ -32,7 +52,7 @@ export type Claim = {
   methodology: string;
   /** Rendered italic after "Limits:". */
   limits: string;
-  /** Footer of the VERIFY section: "your device: X · reference (M3): Y". */
+  /** Footer of the VERIFY section: "your device: X · reference: Y". */
   reference: string;
   /** Figure-frame chrome. */
   figure: { n: number; caption: string };
@@ -47,22 +67,26 @@ export const CLAIMS: Claim[] = [
     name: "Reflight",
     size: "xl",
     claim:
-      "Fifteen consecutive green replay runs booked a real meeting on a Sunday, unattended.",
+      "Fifteen live runs of a scheduling agent passed every tool-level check, and all fifteen booked the meeting on the wrong day.",
     evidence: [
-      { metric: "full-run replay", value: "~7 ms", note: "byte-identical, with the network hard-blocked, for $0.00" },
-      { metric: "to instrument an agent", value: "3 lines", note: "wrap the client, wrap the tools, end the session" },
-      { metric: "case-study catch rate", value: "15/15", note: "one 15-line promoted assertion, every time" },
-      { metric: "what the LLM judge caught", value: "1–5", note: "same failures, same recordings, depending on prompt wording" },
+      { metric: "full-run replay", value: "~7 ms", note: "byte-identical, with the network hard-blocked, for $0.00",
+        kind: "stated", source: gh("reflight", "#what-you-get", "README, What you get") },
+      { metric: "to instrument an agent", value: "3 lines", note: "wrap the client, wrap the tools, end the session",
+        kind: "code", source: gh("reflight", "#instrument-your-own-agent--3-lines", "README, Instrument your own agent") },
+      { metric: "case-study catch rate", value: "15/15", note: "one 15-line assertion over the recordings, every run",
+        kind: "measured", source: gh("reflight", "/blob/main/docs/case-study.md#what-caught-it", "docs/case-study.md") },
+      { metric: "what the LLM judge caught", value: "9/15", note: "5 of 5, then 3 of 5, then 1 of 5, on identical failures",
+        kind: "measured", source: gh("reflight", "/blob/main/docs/case-study.md#what-caught-it", "docs/case-study.md") },
     ],
     methodology:
-      "Replay timing is the repo's own example suite on a laptop. The 15/15 case study is documented in docs/case-study.md with the recordings included.",
+      "Replay timing is the repo's own figure. The case study is written up in docs/case-study.md, and five of its fifteen recordings are committed (sched-000 to sched-004).",
     limits:
       "Replay is deterministic for the recorded path. It is not time travel for arbitrary code changes.",
-    reference: "Reference on an M3: a full-run replay takes ~7 ms and costs $0.00.",
+    reference: "The repo's own figure: a full-run replay takes ~7 ms and costs $0.00.",
     figure: {
       n: 1,
       caption:
-        "This replays the site's own build-verification run. The recorded failure comes first, then the green run.",
+        "A failed run from the repo, replayed call by call, followed by this site's own build-verification run.",
     },
     source: "https://github.com/pauti04/reflight",
     reproduce: "git clone https://github.com/pauti04/reflight && cd reflight && pytest",
@@ -73,19 +97,23 @@ export const CLAIMS: Claim[] = [
     name: "ChainCheck",
     size: "lg",
     claim:
-      "A known hallucinated claim is flagged at the exact sentence, not scored as a vague whole.",
+      "ChainCheck checks a response claim by claim, so it can point at the sentence that's wrong.",
     evidence: [
-      { metric: "precision on HaluEval-QA", value: "94%", note: "judge P=0.936, R=0.644, F1=0.763 on n=500, balanced 50/50" },
-      { metric: "latency cut by the NLI pre-filter", value: "19×", note: "clear-cut inputs served in 60 ms locally, no judge call" },
-      { metric: "client-code changes", value: "0", note: "a drop-in OpenAI proxy, so you only swap the base URL" },
-      { metric: "distribution", value: "PyPI", note: "pip install chaincheck. A GitHub Action wraps the same core" },
+      { metric: "precision on HaluEval-QA", value: "94%", note: "judge P=0.936, R=0.644, F1=0.763 on n=500, balanced 50/50",
+        kind: "measured", source: gh("chaincheck", "/blob/main/judge_eval_results.json", "judge_eval_results.json") },
+      { metric: "faster on clear-cut inputs", value: "~19×", note: "60 ms for the local NLI check against 1,113 ms for the judge. Precision on that path is 0.81, down from 0.94",
+        kind: "measured", source: gh("chaincheck", "#benchmark-results", "README, Benchmark results") },
+      { metric: "client-code changes", value: "0", note: "a drop-in OpenAI proxy, so you only swap the base URL",
+        kind: "code", source: gh("chaincheck", "#openai-compatible-proxy", "README, OpenAI-compatible proxy") },
+      { metric: "distribution", value: "PyPI", note: "pip install chaincheck. A GitHub Action wraps the same core",
+        kind: "code", source: { label: "pypi.org/project/chaincheck", href: "https://pypi.org/project/chaincheck/" } },
     ],
     methodology:
       "HaluEval-QA restricted to n=500 with a balanced 50/50 split, judged by gpt-4o-mini. The eval harness and the four-method comparison are in the repo.",
     limits:
-      "Recall is 64%, so roughly a third of hallucinations get through. This browser check replays the ensemble's recorded scores rather than making live model calls.",
-    reference: "Reference: the NLI pre-filter answers in 60 ms locally. The judge is only called when the input is ambiguous.",
-    figure: { n: 2, caption: "A five-detector ensemble scores a known hallucinated claim. Six TruthfulQA samples with recorded judge scores sit alongside it." },
+      "Recall is 64%, so roughly a third of hallucinations get through. The demo replays recorded detector output, because a browser tab can't run the models.",
+    reference: "The repo's own figures: the local NLI check averages 60 ms, the LLM judge 1,113 ms.",
+    figure: { n: 2, caption: "Real output from ChainCheck's local detector, claim by claim, including one it misses. Six recorded TruthfulQA samples from the LLM judge sit alongside." },
     source: "https://github.com/pauti04/chaincheck",
     reproduce: "pip install chaincheck",
   },
@@ -95,18 +123,21 @@ export const CLAIMS: Claim[] = [
     name: "ChainCheck Action",
     size: "lg",
     claim:
-      "The merge gate blocks the PR whose description doesn't match its diff, and passes the ones that do.",
+      "A merge gate that scores a PR description against its diff and fails the step when the score is too high.",
     evidence: [
-      { metric: "fail-threshold", value: "0.80", note: "any claim scoring above it fails the workflow step" },
-      { metric: "pr #142", value: "exit 1", note: '"adds rate limiting to /v2/predict" scored 0.91, so it was blocked' },
-      { metric: "pr #189", value: "exit 0", note: "all three claims supported, highest score 0.18" },
+      { metric: "default threshold", value: "0.70", note: "the step exits 1 when the description's overall score reaches it",
+        kind: "code", source: gh("chaincheck-action", "/blob/main/action.yml", "action.yml") },
+      { metric: "sample PR, every claim wrong", value: "exit 1", note: "scored 0.99, so it was blocked",
+        kind: "measured", source: gh("chaincheck-action", "/blob/main/entrypoint.py", "entrypoint.py, and the demo above") },
+      { metric: "sample PR, one claim in three wrong", value: "exit 0", note: "scored 0.33, under the default threshold, so it got through",
+        kind: "measured", source: gh("chaincheck-action", "/blob/main/entrypoint.py", "entrypoint.py, and the demo above") },
     ],
     methodology:
-      "Same detection core as CHK-02, wired to a GitHub Actions step that reads the PR description and the diff and fails when any claim clears the threshold.",
+      "Same detection core as ChainCheck, wired to a GitHub Actions step that reads the PR description and the diff. The score adds up the confidence of every failing claim and divides by the number of claims. The three PRs are samples, scored with the local detector.",
     limits:
-      "The threshold is a policy choice. At 0.80 it favors letting legitimate PRs through over catching every hallucination.",
-    reference: "Reference: the threshold is 0.80 and the gate decision is deterministic.",
-    figure: { n: 3, caption: "The threshold gate, run over per-claim scores for three sample PRs." },
+      "The score is averaged over the whole description, so a single false claim among several true ones can pass at the default. A lower threshold catches it.",
+    reference: "From action.yml: the default threshold is 0.7. Given the same scores, the gate always makes the same decision.",
+    figure: { n: 3, caption: "The gate, run over three sample PRs. Move the threshold and watch the exit code." },
     source: "https://github.com/pauti04/chaincheck-action",
     reproduce: "uses: pauti04/chaincheck-action@v1",
   },
@@ -118,16 +149,22 @@ export const CLAIMS: Claim[] = [
     claim:
       "This order book matches real orders, in this tab, at high throughput on your laptop.",
     evidence: [
-      { metric: "in-process round-trip", value: "~225 ns", note: "M-series, release build, multi-tenant Hub" },
-      { metric: "TCP RTT loopback p50 / p99", value: "~78 µs / ~307 µs", note: "same setup, measured separately from the walk rate" },
-      { metric: "matcher walks 1000 price levels", value: "~94 µs", note: "~10M trades/sec on the matcher alone. TCP-bounded end-to-end, ~88k orders/sec" },
-      { metric: "group commit vs fsync-per-record", value: "187–245×", note: "batch=256 on the WAL, with byte-exact replay and snapshot recovery" },
+      { metric: "in-process round-trip", value: "~225 ns", note: "a market order into an empty book, one client, M-series. ~424 ns when it trades",
+        kind: "measured", source: gh("bourse", "#headline-numbers", "README, Headline numbers") },
+      { metric: "TCP RTT loopback p50 / p99", value: "~78 µs / ~307 µs", note: "through the multi-client server, with nothing written to disk",
+        kind: "measured", source: gh("bourse", "#headline-numbers", "README, Headline numbers") },
+      { metric: "matcher walks 1000 price levels", value: "~94 µs", note: "~10M trades/sec on the matcher alone. TCP-bounded end-to-end, ~88k orders/sec",
+        kind: "measured", source: gh("bourse", "#headline-numbers", "README, Headline numbers") },
+      { metric: "group commit vs fsync-per-record", value: "187–245×", note: "256 orders per sync on the write-ahead log, which replays byte for byte",
+        kind: "measured", source: gh("bourse", "#headline-numbers", "README, Headline numbers") },
+      { metric: "heap allocations on the hot path", value: "0", note: "1,000 crossing pairs at a price level that already exists, counted by a custom allocator",
+        kind: "measured", source: gh("bourse", "#what-this-demonstrates", "README, What this demonstrates") },
     ],
     methodology:
-      "Release-build Rust on M-series against the repo's own bench harness. The matcher rate and the TCP end-to-end rate are two different measurements and are not merged.",
+      "Release-build Rust on an Apple M-series laptop against the repo's own bench harness. The matcher rate and the TCP end-to-end rate are two different measurements and are not merged.",
     limits:
-      "The engine running in this tab is a TypeScript port for demonstration. Browser ops/sec is not the Rust number.",
-    reference: "Reference on an M3: ~225 ns in-process, and a 1000-level walk in ~94 µs.",
+      "The write-ahead log is tested but not connected to the server yet, so the round-trip times don't include saving an order. The engine in this tab is a TypeScript port, not the Rust one.",
+    reference: "The repo's own figures, M-series, release build: ~225 ns in-process, and a 1000-level walk in ~94 µs.",
     figure: { n: 4, caption: "A price-time-priority burst match, executed in this tab." },
     source: "https://github.com/pauti04/bourse",
     reproduce: "git clone https://github.com/pauti04/bourse && cd bourse && cargo bench",
@@ -139,16 +176,20 @@ export const CLAIMS: Claim[] = [
     size: "md",
     claim: "This detector is listening to the live global BGP feed right now.",
     evidence: [
-      { metric: "labeled historical incidents detected", value: "7 / 7", note: "0 false negatives on the public benchmark. Runs in ~1 s with no API keys" },
-      { metric: "RPKI validate per call", value: "~43 µs", note: "859k VRPs with a warm cache, ~23k calls/sec" },
-      { metric: "speedup shipped on RPKI", value: "500×", note: "linear scan → patricia trie, on the same machine, dataset and workload" },
-      { metric: "announcements in a 70-second sample", value: "149,246", note: "live RIPE RIS global feed, ~1,800 updates/sec" },
+      { metric: "labeled historical incidents detected", value: "7 / 7", note: "0 false negatives on the repo's benchmark. The bundled demo runs in ~1 s with no API keys",
+        kind: "measured", source: gh("netpulse", "/blob/main/BENCHMARK.md#per-incident-outcomes", "BENCHMARK.md, Per-incident outcomes") },
+      { metric: "RPKI validate per call", value: "~43 µs", note: "859k VRPs with a warm cache, ~23k calls/sec",
+        kind: "measured", source: gh("netpulse", "/blob/main/BENCHMARK.md#performance", "BENCHMARK.md, Performance") },
+      { metric: "speedup shipped on RPKI", value: "500×", note: "~22 ms down to ~43 µs. A linear scan became one dictionary lookup per prefix length",
+        kind: "measured", source: gh("netpulse", "/commit/c4f9d0b", "commit c4f9d0b") },
+      { metric: "announcements in a 70-second sample", value: "149,246", note: "live RIPE RIS global feed, ~1,800 updates/sec",
+        kind: "stated", source: gh("netpulse", "#live-monitor", "README, Live monitor") },
     ],
     methodology:
-      "Measured on an M3 (16 GB) against the RIPE RIS dump from 2024-01-12. Each number is the median of 1,000 runs with the cache pre-warmed. Methodology in BENCHMARK.md.",
+      "Measured on one Apple M-series laptop against 859k real VRPs. The incident benchmark uses archived RIPE RIS data. Methodology in BENCHMARK.md and PERFORMANCE.md.",
     limits:
-      "Cold-cache numbers are 1.5–3× slower. The live check depends on the RIPE RIS feed being reachable, and when it isn't, the fallback is labeled as a recording.",
-    reference: "Reference on an M3: an RPKI validate takes ~43 µs and the benchmark runs in ~1 s.",
+      "Seven incidents is a small benchmark, and I picked them from the historical record. The live check needs the RIPE RIS feed to be reachable. When it isn't, a labeled recording plays instead.",
+    reference: "The repo's own figures: an RPKI validate takes ~43 µs, and the bundled demo runs in ~1 s.",
     figure: { n: 5, caption: "A heartbeat on the RIPE RIS live feed. If the feed can't be reached, it falls back to a labeled recording." },
     source: "https://github.com/pauti04/netpulse",
     reproduce: "git clone https://github.com/pauti04/netpulse  # methodology in BENCHMARK.md",
@@ -161,16 +202,24 @@ export const CLAIMS: Claim[] = [
     claim:
       "Per-team attribution over a synthetic CloudTrail window reconciles with the ledger, cent for cent.",
     evidence: [
-      { metric: "AWS spend that's typically untagged", value: "40–60%", note: "the gap CostDNA closes" },
-      { metric: "bill coverage after inference", value: "~95%", note: "up from the ~half that tags alone explain" },
-      { metric: "raw cost report → per-team breakdown", value: "90 s", note: "end to end, and no data leaves the account" },
-      { metric: "the leakage-audit correction", value: "97% → 6.9%", note: "post-audit accuracy, published next to the inflated first cut" },
+      { metric: "AWS spend that's typically untagged", value: "40–60%", note: "the gap CostDNA closes",
+        kind: "stated", source: gh("CostDNA", "#readme", "README") },
+      { metric: "bill coverage, by design", value: "~95%", note: "what a FinOps tool can explain once the inferred tags are written back. This is coverage, not accuracy",
+        kind: "stated", source: gh("CostDNA", "#what-costdna-is", "README, What CostDNA is") },
+      { metric: "raw cost report → per-team breakdown", value: "90 s", note: "end to end, and no data leaves the account",
+        kind: "stated", source: gh("CostDNA", "#readme", "README") },
+      { metric: "the leakage-audit correction", value: "97% → 6.9%", note: "my best score on 100 classes before and after the audit. Random is 1%, and both numbers are published",
+        kind: "measured", source: gh("CostDNA", "#the-audit-that-turned-a-97-headline-into-a-69-honest-number", "README, the audit") },
+      { metric: "correct on a real AWS account", value: "13/15", note: "a small Terraform-built account with 15 labeled resources. 5-fold cross-validation gives 80% ± 27%",
+        kind: "measured", source: gh("CostDNA", "#engineering-pipeline-validation--real-aws", "README, real AWS") },
+      { metric: "the same audit on Microsoft's Philly trace", value: "34% → 11%", note: "GraphSAGE on 117K jobs and 15 clusters, before and after removing the user link",
+        kind: "measured", source: gh("CostDNA", "/blob/main/docs/paper/leakage.tex", "docs/paper/leakage.tex") },
     ],
     methodology:
-      "Behavioral accuracy is measured on the Azure Public Dataset (2.6M VMs) with leakage-audit passes run to strip trivially-predictable features.",
+      "Behavioral accuracy is measured on the Azure Public Dataset (2.6M VMs) after a leakage audit removed the columns that gave the answer away.",
     limits:
-      "The post-audit behavioral accuracy is 6.9%. The 97% first-cut number was label leakage, and both are published in the repo.",
-    reference: "Reference on an M3: a full attribution pass takes 90 s end to end.",
+      "The post-audit behavioral accuracy is 6.9%. The 97% was label propagation reading a leaked column, and that method fell to 1% once the column was gone.",
+    reference: "The repo's own figure: 90 s from a raw cost report to a per-team breakdown.",
     figure: { n: 6, caption: "Attribution over two synthetic CloudTrail windows. The totals have to reconcile." },
     source: "https://github.com/pauti04/CostDNA",
     reproduce: "git clone https://github.com/pauti04/CostDNA",
@@ -182,12 +231,19 @@ export const CLAIMS: Claim[] = [
     size: "md",
     claim: "An AI-curated morning brief for developers.",
     evidence: [
-      { metric: "stories in the sample edition", value: "4", note: "three sections, and every story carries its why-it-matters line. Counted from the committed edition, client/public/sample-brief.json" },
-      { metric: "story candidates pooled for it", value: "118", note: "hn 30 + gh 18 + lobsters 20 + reddit 20 + arxiv 15 + show hn 15, from the edition's own counts. Clustered and pre-filtered to 30 before the model chose 4. The hiring feeds brief the editor and don't compete" },
-      { metric: "tests in the server suite", value: "41", note: "vitest, reproduced locally 2026-09-13. The repo runs them in CI" },
+      { metric: "stories in the sample edition", value: "4", note: "three sections, and every story carries its why-it-matters line. Counted from the committed edition, client/public/sample-brief.json",
+        kind: "code", source: gh("dispatch", "/blob/main/client/public/sample-brief.json", "sample-brief.json") },
+      { metric: "story candidates pooled for it", value: "118", note: "hn 30 + gh 18 + lobsters 20 + reddit 20 + arxiv 15 + show hn 15, from the edition's own counts. Clustered and pre-filtered to 30 before the model chose 4. The hiring feeds brief the editor and don't compete",
+        kind: "code", source: gh("dispatch", "/blob/main/client/public/sample-brief.json", "sample-brief.json") },
+      { metric: "tests in the server suite", value: "41", note: "vitest, reproduced locally 2026-09-13. The repo runs them in CI",
+        kind: "measured", source: gh("dispatch", "/tree/main/server/tests", "server/tests") },
+      { metric: "to the first headline", value: "~800 ms", note: "from submitting the form, with the brief streamed as it's written",
+        kind: "stated", source: gh("dispatch", "#-streaming-sse-generation-not-a-10-second-wait", "README, Streaming SSE generation") },
+      { metric: "Lighthouse Best Practices", value: "100", note: "on five key routes, with 0 accessibility violations in the repo's own audit",
+        kind: "stated", source: gh("dispatch", "#quality-bar", "README, Quality bar") },
     ],
     methodology:
-      "Solo-built end to end: React + Vite client, Express + Postgres (Neon) server, gpt-4o-mini generation, Resend for delivery, Sentry and PostHog for observability, Expo for the mobile shell. Onboarding is role-first, the brief streams over Server-Sent Events, and the surface is a newspaper redrawn for software — ink on cream, gold accents, double-ruled masthead, issue numbering. Every count above is read from the committed sample edition. The test count is the server's vitest suite, run here.",
+      "Solo-built end to end: React + Vite client, Express + Postgres (Neon) server, gpt-4o-mini generation, Resend for delivery, Sentry and PostHog for observability, Expo for the mobile shell. You pick a role first, and the brief streams in over Server-Sent Events, laid out like a newspaper. Every count above is read from the committed sample edition. The test count is the server's vitest suite, run here.",
     limits:
       "The panel replays a committed real edition at a simulated cadence. It does not generate one. The ~800 ms first-headline figure and the Lighthouse / a11y audits are the repo's own reports, and were not measured here.",
     reference: "The repo's own report: first headline in ~800 ms server-side, Lighthouse Best Practices 100, 0 a11y violations. Live at dispatch-six-rho.vercel.app/demo.",
@@ -200,19 +256,21 @@ export const CLAIMS: Claim[] = [
     slug: "rasoibot",
     name: "RasoiBot",
     size: "sm",
-    claim: "A small recipe assistant that does one thing politely.",
+    claim: "A small recipe assistant for whatever is in the pantry.",
     evidence: [
-      { metric: "Indian recipes indexed", value: "12", note: "paneer butter masala, aloo gobi, chole, bhindi masala, tadka dal, masoor dal, sambar, butter chicken, rajma masala, cucumber raita, kadhi pakora, gobi manchurian" },
-      { metric: "API calls per query", value: "0", note: "entirely local. The streaming is sleep(14ms) between characters" },
+      { metric: "recipes in this demo", value: "12", note: "from the app's own recipes.json: paneer butter masala, aloo gobi, chole, bhindi masala, tadka dal, masoor dal, sambar, butter chicken, rajma masala, cucumber raita, kadhi pakora, gobi manchurian",
+        kind: "code", source: gh("RasoiBot-clean", "/blob/main/server/recipes.json", "server/recipes.json") },
+      { metric: "API calls in this demo", value: "0", note: "the lookup is local. The full app asks an OpenAI model when nothing matches",
+        kind: "code", source: gh("portfolio-v2", "/blob/main/components/checks/rasoibot.tsx", "components/checks/rasoibot.tsx") },
     ],
     methodology:
-      "Set-intersection over a hand-curated recipe index. There is no benchmark to report. It's a recipe lookup, not a system.",
+      "Set-intersection over a hand-curated recipe index. There is no benchmark to report.",
     limits:
-      "The streaming feel is a UX trick, and the README says so out loud.",
+      "This is the pantry lookup only. The app itself is React and Express, with a pantry, a shopping list and an AI fallback.",
     reference: "Reference: the lookup is O(recipes × ingredients) over an index of 12.",
     figure: { n: 8, caption: "A pantry-to-recipe lookup. The smallest thing on this page." },
     source: "https://github.com/pauti04/RasoiBot-clean",
-    reproduce: "git clone https://github.com/pauti04/RasoiBot-clean && npm install && npm run dev",
+    reproduce: "git clone https://github.com/pauti04/RasoiBot-clean && cd RasoiBot-clean/client && npm install && npm run dev",
   },
 ];
 
@@ -220,12 +278,14 @@ export const claimBySlug = (slug: CheckSlug): Claim =>
   CLAIMS.find((c) => c.slug === slug)!;
 
 // ----------------------------------------------------------------------------
-// Writing — claims about communication. Titles/minutes ported from v1
-// lib/writing.ts. Routes are owned by a later stage.
+// Writing, newest first. Each slug has a page in app/writing/<slug>. The post
+// shell, the index, the sitemap and the homepage all read from here.
 // ----------------------------------------------------------------------------
 
 export type WritingEntry = {
   slug: string;
+  /** the project it is about */
+  project: CheckSlug;
   href: string;
   title: string;
   summary: string;
@@ -235,27 +295,56 @@ export type WritingEntry = {
 
 export const WRITING: WritingEntry[] = [
   {
+    slug: "bourse-group-commit",
+    project: "bourse",
+    href: "/writing/bourse-group-commit",
+    title: "Saving an order takes 8,000 times longer than matching it",
+    summary:
+      "My matching engine pairs two orders in 424 nanoseconds. Getting one safely onto disk takes 3.4 milliseconds. What sharing that wait does, and what the server still doesn't do.",
+    date: "2026-12-21",
+    minutes: 4,
+  },
+  {
+    slug: "costdna-label-leakage",
+    project: "costdna",
+    href: "/writing/costdna-label-leakage",
+    title: "One line of pandas took my accuracy from 97% to 6.9%",
+    summary:
+      "A model that guesses who owns a cloud machine scored 97% on Microsoft's Azure trace. It was looking up the answer. How I found the leak, and the same problem in two more public datasets.",
+    date: "2026-12-21",
+    minutes: 4,
+  },
+  {
+    slug: "chaincheck-nli-prefilter",
+    project: "chaincheck",
+    href: "/writing/chaincheck-nli-prefilter",
+    title: "What a 19× faster hallucination check misses",
+    summary:
+      "ChainCheck can answer in 60 ms and skip the LLM judge. On 500 test answers, the fast check was wrong 165 times and asked for a second opinion on one of them.",
+    date: "2026-12-21",
+    minutes: 4,
+  },
+  {
     slug: "fifteen-green-runs",
+    project: "reflight",
     href: "/writing/fifteen-green-runs",
     title: "Fifteen green runs booked a meeting on a Sunday",
     summary:
-      "A live scheduling agent passed every tool-level check fifteen times in a row — and was wrong every time. Why pass rates lie, LLM judges flake, and a 15-line assertion on a recording beats both.",
+      "A scheduling agent passed every check on its tools fifteen times in a row and got the day wrong every time. An LLM judge caught nine of the fifteen. Fifteen lines of Python caught them all.",
     date: "2026-08-11",
-    minutes: 6,
+    minutes: 3,
   },
   {
-    slug: "netpulse-rpki-trie",
-    href: "/writing/netpulse-rpki-trie",
-    title: "How a patricia trie made RPKI validation 500× faster",
+    slug: "netpulse-rpki-lookup",
+    project: "netpulse",
+    href: "/writing/netpulse-rpki-lookup",
+    title: "How 33 dictionary lookups made RPKI validation 500× faster",
     summary:
-      "The single change that took NetPulse from offline batch tool to live stream detector. A worked example of data-structure choice mattering more than language.",
+      "NetPulse checks live Internet routes against 859,000 signed records. The first version looked at every one of them, every time. The fix was one lookup per prefix length.",
     date: "2026-05-12",
     minutes: 5,
   },
 ];
-
-export const WRITING_CLAIM =
-  "The systems above survive being written about at length.";
 
 // ----------------------------------------------------------------------------
 // Footer
@@ -270,9 +359,7 @@ export const DOES_NOT_CLAIM = [
 
 export const CONTACT = {
   name: "Parth Auti",
-  headline: "Parth Auti builds systems and measures them.",
-  monoLine: "New-grad SWE / ML-infra · B.S. CS, UNC Charlotte · available December 2026 · US",
-  smallcaps: "Every claim on this page is executable",
+  monoLine: "B.S. in Computer Science from UNC Charlotte, December 2026. Available now, remote or anywhere in the US.",
   github: "https://github.com/pauti04",
   email: "parth.auti@gmail.com",
   resumeHref: "/cv",

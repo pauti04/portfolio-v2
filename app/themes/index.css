@@ -1,39 +1,9 @@
 /* ---------------------------------------------------------------------------
-   THE THEME REGISTER.
+   The palette and the type, by one stable name. Layout values live in
+   globals.css; the fonts themselves are loaded in app/layout.tsx.
 
-   One visual system — Blueprint, in a.css — applied at :root. There is no
-   data-theme attribute and no runtime switching; this file exists so that
-   globals.css imports the palette by one stable name and the theme file can
-   carry its own commentary without crowding the structure layer.
-
-   The theme file owns EXACTLY this token set and nothing else:
-
-     --ground --ground-deep --panel
-     --ink --ink-soft --muted
-     --rule --rule-soft
-     --route --route-deep --route-ghost
-     --pass --running --fail
-     --font-display --font-body --font-mono
-
-   Layout tokens (--page-max, --rail, --rail-gap, --rail-w, --dot, --content-x,
-   --nav-h) are NOT theme-owned. They live in globals.css and app/layout.tsx.
-
-   The two typefaces available to the three font tokens are self-hosted at
-   build by next/font in app/layout.tsx and exposed as:
-
-     --ff-archivo            Archivo, variable wght + wdth
-     --ff-plex-mono          IBM Plex Mono, 400/500/600
-
-   Both already end in a metric-matched local fallback and a generic, so the
-   theme writes plainly:  --font-display: var(--ff-archivo);
-
-   CONTRAST IS A BUILD GATE. e2e/a11y.spec.ts runs axe over four routes in two
-   viewports and tolerates zero violations. Compute, do not eyeball:
-     --ink      on --ground / --panel / --ground-deep  >= 7:1
-     --ink-soft on all three                           >= 4.5:1
-     --muted    on all three                           >= 4.5:1  (used at 13px)
-     --route    on all three                           >= 4.5:1  (carries text)
-   The measured table is at the top of a.css.
+   Contrast is a test, not an opinion: e2e/a11y.spec.ts runs axe on every page
+   at two sizes and allows no violations.
 --------------------------------------------------------------------------- */
 
-@import "./a.css";
+@import "./livery.css";

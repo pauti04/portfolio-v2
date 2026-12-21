@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { WRITING } from "@/lib/claims";
+
 // Static export: emitted as out/sitemap.xml at build. Every public route,
 // with trailing slashes to match next.config's trailingSlash.
 export const dynamic = "force-static";
@@ -11,8 +13,8 @@ const ROUTES: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
   { path: "/cv/", priority: 0.8 },
   { path: "/writing/", priority: 0.6 },
-  { path: "/writing/fifteen-green-runs/", priority: 0.7 },
-  { path: "/writing/netpulse-rpki-trie/", priority: 0.7 },
+  { path: "/proof/", priority: 0.6 },
+  ...WRITING.map((w) => ({ path: `${w.href}/`, priority: 0.7 })),
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

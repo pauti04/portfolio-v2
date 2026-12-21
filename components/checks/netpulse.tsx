@@ -8,35 +8,15 @@
 
 import { useSyncExternalStore } from "react";
 import type { CheckResult, CheckRunner, LogLine } from "@/lib/checks/types";
+import session from "@/lib/checks/fixtures/netpulse-ris-session.json";
 
 /* ------------------------------------------------------- recorded session */
 
-// A 20-message excerpt in ris-live shape: offset ms from session start,
-// announced prefix, AS path (origin last). Used only when the live feed is
-// unreachable, and always labeled as a recording.
-const RECORDED: { dt: number; prefix: string; path: number[] }[] = [
-  { dt: 0, prefix: "104.16.0.0/12", path: [34854, 6939, 13335] },
-  { dt: 212, prefix: "157.240.20.0/24", path: [58057, 1299, 32934] },
-  { dt: 540, prefix: "172.217.14.0/24", path: [34854, 3356, 15169] },
-  { dt: 799, prefix: "3.5.140.0/22", path: [58057, 2914, 16509] },
-  { dt: 1043, prefix: "20.40.0.0/13", path: [34854, 174, 8075] },
-  { dt: 1288, prefix: "185.108.128.0/22", path: [58057, 1299, 6830, 202623] },
-  { dt: 1561, prefix: "45.14.174.0/24", path: [34854, 6939, 9009, 39351] },
-  { dt: 1810, prefix: "103.152.34.0/23", path: [58057, 6453, 4826, 138915] },
-  { dt: 2144, prefix: "191.98.128.0/19", path: [34854, 3356, 6762, 27947] },
-  { dt: 2430, prefix: "208.65.152.0/22", path: [58057, 2914, 36561] },
-  { dt: 2718, prefix: "129.250.0.0/16", path: [34854, 2914] },
-  { dt: 3007, prefix: "84.205.64.0/24", path: [58057, 12654] },
-  { dt: 3305, prefix: "196.216.2.0/24", path: [34854, 174, 37282, 33764] },
-  { dt: 3610, prefix: "62.115.0.0/16", path: [58057, 1299] },
-  { dt: 3921, prefix: "151.101.0.0/16", path: [34854, 6939, 54113] },
-  { dt: 4265, prefix: "203.119.104.0/22", path: [58057, 6453, 4608, 38610] },
-  { dt: 4577, prefix: "77.67.96.0/19", path: [34854, 3257, 3320] },
-  { dt: 4890, prefix: "200.7.84.0/23", path: [58057, 1299, 26617, 264409] },
-  { dt: 5423, prefix: "41.223.108.0/22", path: [34854, 174, 30844, 36866] },
-  { dt: 5934, prefix: "2.16.0.0/13", path: [58057, 2914, 20940] },
-];
-const RECORDED_SPAN_MS = 6100;
+// Real messages captured from the same feed (rrc00). Used only when the live
+// feed is unreachable, and always labeled as a recording.
+const RECORDED: { dt: number; prefix: string; path: number[] }[] = session.messages;
+const RECORDED_SPAN_MS = session.spanMs;
+const RECORDED_ON = session.recordedAt.slice(0, 10);
 
 /* ------------------------------------------------------------------- store */
 
@@ -150,7 +130,7 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
     /* ------------------------------------------------- recorded fallback */
 
     const runRecorded = async (
-      reason = "feed unreachable — replaying recorded 20-message session",
+      reason = "feed unreachable, replaying a recorded 20-message session",
     ) => {
       log(reason, "warn");
       count = 0;
@@ -181,10 +161,10 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
       const spanSec = RECORDED_SPAN_MS / 1000;
       publish("recorded", spanSec);
       log(
-        `recorded session replayed: 20 announcements over ${spanSec.toFixed(1)} s · ${origins.size} origin ASes`,
+        `session recorded ${RECORDED_ON}: 20 sampled announcements over ${spanSec.toFixed(1)} s · ${origins.size} origin ASes`,
         "muted",
       );
-      log("check verified against the recording — labeled, not hidden", "ok");
+      log("check verified against the recording, and labeled as recorded", "ok");
       settle({
         pass: true,
         mode: "recorded",
@@ -195,7 +175,7 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
           { label: "reference 70 s live sample", value: "149,246 announcements" },
         ],
         summary:
-          "Live RIS feed unreachable from this tab — verified against the recorded 20-message session, labeled as such.",
+          "Live RIS feed unreachable from this tab, so this was checked against a recorded 20-message session.",
       });
     };
 
@@ -206,7 +186,7 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
       const elapsedMs = Math.max(1, performance.now() - openedAt);
       if (count === 0) {
         void runRecorded(
-          "feed opened but sent nothing in the window — replaying recorded 20-message session",
+          "feed opened but sent nothing in the window, replaying a recorded 20-message session",
         );
         return;
       }
@@ -336,7 +316,7 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
 const SIGNALS = [
   { name: "rpki validity", detail: "announcement checked against the signed ROA, ~43 µs per call" },
   { name: "moas conflict", detail: "more than one AS originating the same prefix" },
-  { name: "path distortion", detail: "an AS-path that is implausibly short, or simply odd" },
+  { name: "sub-prefix hijack", detail: "a more specific prefix announced by an AS that doesn't own the covering one" },
 ];
 
 function PerSecondPlot({ perSec, recorded }: { perSec: number[]; recorded: boolean }) {
@@ -344,8 +324,8 @@ function PerSecondPlot({ perSec, recorded }: { perSec: number[]; recorded: boole
   const max = Math.max(...perSec, 1);
   return (
     <figure className="mt-5 border-t border-rule pt-3">
-      <figcaption className="mono flex flex-wrap items-baseline justify-between gap-x-4 text-[0.6875rem] text-muted">
-        <span>announcements per second{recorded ? ", from the recording" : ""}</span>
+      <figcaption className="mono flex flex-wrap items-baseline justify-between gap-x-4 text-[0.75rem] text-muted">
+        <span>{recorded ? "sampled announcements per second, from the recording" : "announcements per second"}</span>
         <span className="tabular-nums">busiest second: {fmtInt(max)}</span>
       </figcaption>
 
@@ -368,7 +348,7 @@ function PerSecondPlot({ perSec, recorded }: { perSec: number[]; recorded: boole
         {perSec.map((n, i) => (
           <span
             key={i}
-            className="mono flex-1 text-center text-[0.625rem] tabular-nums text-muted"
+            className="mono flex-1 text-center text-[0.75rem] tabular-nums text-muted"
           >
             {fmtInt(n)}
           </span>
@@ -393,7 +373,7 @@ export default function NetPulseCheck() {
   const rate = view.windowSec > 0 ? Math.round(view.count / view.windowSec) : 0;
 
   return (
-    <div className="p-4 sm:p-5">
+    <div className="px-4 py-5 sm:p-7">
       {/* where the feed comes from, and what it is doing right now */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule pb-3">
         <span className="mono text-[0.75rem] text-ink">
@@ -420,7 +400,7 @@ export default function NetPulseCheck() {
             announcements in {view.windowSec.toFixed(1)} s
           </span>
           <span className="mono text-[0.75rem] tabular-nums text-muted">
-            ~{fmtInt(rate)}/s{recorded ? ", replayed" : ", measured here"}
+            ~{fmtInt(rate)}/s{recorded ? ", sampled" : ", measured here"}
           </span>
         </div>
       )}
@@ -430,7 +410,7 @@ export default function NetPulseCheck() {
       {/* what actually came down the wire */}
       {view.recent.length > 0 && (
         <div className="mt-5 border-t border-rule pt-3">
-          <div className="mono flex flex-wrap items-baseline justify-between gap-x-4 text-[0.6875rem] text-muted">
+          <div className="mono flex flex-wrap items-baseline justify-between gap-x-4 text-[0.75rem] text-muted">
             <span>
               last announcements {recorded ? "from the recording" : "seen in this tab"}
             </span>
@@ -455,7 +435,7 @@ export default function NetPulseCheck() {
       <dl className="mt-5 grid gap-x-6 gap-y-3 border-t border-rule pt-3 sm:grid-cols-3">
         {SIGNALS.map((s) => (
           <div key={s.name}>
-            <dt className="mono text-[0.625rem] tracking-[0.16em] text-ink-soft uppercase">
+            <dt className="mono text-[0.75rem] text-ink-soft ">
               {s.name}
             </dt>
             <dd className="mt-1.5 text-[0.75rem] leading-snug text-muted">{s.detail}</dd>
@@ -464,8 +444,8 @@ export default function NetPulseCheck() {
       </dl>
 
       <p className="mt-4 max-w-[62ch] text-[0.8125rem] leading-relaxed text-muted">
-        A verdict only fires when at least two signals agree. On the public benchmark
-        that catches 7 of 7 labeled historical incidents.
+        Three of the repo&apos;s eight detectors. Each one can raise an alert on its own. On the
+        repo&apos;s benchmark the full set catches 7 of 7 labeled historical incidents.
       </p>
     </div>
   );

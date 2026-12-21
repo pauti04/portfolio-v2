@@ -37,7 +37,7 @@ const ARC = {
   minor: { w: 84, h: 44, d: "M 8 36 C 28 2, 56 2, 76 36", from: [8, 36], to: [76, 36] },
 } as const;
 
-/** The leg, drawn: route-deep at departure, the route blue at arrival. */
+/** The leg, drawn: white where it leaves, mint where it lands. */
 function LegArc({ id, major }: { id: string; major: boolean }) {
   const a = major ? ARC.major : ARC.minor;
   const gradient = `dm-arc-${id}`;
@@ -52,8 +52,8 @@ function LegArc({ id, major }: { id: string; major: boolean }) {
     >
       <defs>
         <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" style={{ stopColor: "var(--route-deep)" }} />
-          <stop offset="1" style={{ stopColor: "var(--route)" }} />
+          <stop offset="0" style={{ stopColor: "var(--ink)" }} />
+          <stop offset="1" style={{ stopColor: "var(--accent)" }} />
         </linearGradient>
       </defs>
       <path
@@ -62,13 +62,13 @@ function LegArc({ id, major }: { id: string; major: boolean }) {
         pathLength={1}
         fill="none"
         stroke={`url(#${gradient})`}
-        strokeWidth="1.5"
+        strokeWidth="3"
         strokeLinecap="round"
       />
-      <circle cx={a.from[0]} cy={a.from[1]} r="3" style={{ fill: "var(--route-deep)" }} />
+      <circle cx={a.from[0]} cy={a.from[1]} r="3" style={{ fill: "var(--ink)" }} />
       <g className="dm-arc-arrival">
-        <circle cx={a.to[0]} cy={a.to[1]} r="7" style={{ fill: "var(--route-ghost)" }} />
-        <circle cx={a.to[0]} cy={a.to[1]} r="3.5" style={{ fill: "var(--route)" }} />
+        <circle cx={a.to[0]} cy={a.to[1]} r="7" style={{ fill: "rgb(255 255 255 / 0.25)" }} />
+        <circle cx={a.to[0]} cy={a.to[1]} r="3.5" style={{ fill: "var(--accent)" }} />
       </g>
     </svg>
   );
@@ -130,14 +130,13 @@ export default function DistanceMarker({ leg }: { leg: Leg }) {
   return (
     <div
       ref={ref}
+      id={`leg-${leg.id}`}
       className={`on-rail on-rail-marker ${
         major ? "py-24 sm:py-32" : "py-16 sm:py-20"
       }`}
       style={{ "--node-top": "0.1rem" } as CSSProperties}
     >
-      <p className="eyebrow">{major ? "The move" : "The first move"}</p>
-
-      <p className="mono mt-5 text-[0.8125rem] tracking-[0.08em] text-muted">
+      <p className="meta text-ink-soft">
         {leg.from} <span aria-hidden="true">→</span>
         <span className="sr-only"> to </span> {leg.to}
       </p>
@@ -153,8 +152,8 @@ export default function DistanceMarker({ leg }: { leg: Leg }) {
           aria-hidden="true"
           className={`numeral relative inline-block ${
             major
-              ? "text-[clamp(4.5rem,20vw,12rem)]"
-              : "text-[clamp(2.75rem,11vw,6rem)]"
+              ? "text-[clamp(4rem,17vw,8rem)] lg:text-[clamp(7rem,11vw,11rem)]"
+              : "text-[clamp(3rem,11vw,6rem)]"
           }`}
         >
           <span className="invisible">{final}</span>
@@ -164,7 +163,7 @@ export default function DistanceMarker({ leg }: { leg: Leg }) {
         </span>
         <span
           aria-hidden="true"
-          className="mono text-sm tracking-[0.26em] text-route uppercase"
+          className="head-type text-2xl sm:text-4xl"
         >
           miles
         </span>
@@ -175,7 +174,7 @@ export default function DistanceMarker({ leg }: { leg: Leg }) {
 
       <p
         className={`mt-6 max-w-[44ch] leading-relaxed text-ink-soft ${
-          major ? "text-lg sm:text-xl" : "text-[1.0625rem]"
+          major ? "text-xl" : "text-lg"
         }`}
       >
         {leg.note}

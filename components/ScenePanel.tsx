@@ -32,7 +32,7 @@ export default function ScenePanel({
     <div className={`warm-panel overflow-hidden ${className ?? ""}`}>
       {/* header rail — same measure as the ProjectStop panel header */}
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5">
-        <span className="mono text-[0.6875rem] tracking-[0.18em] text-ink-soft uppercase">
+        <span className="mono text-[0.75rem] tracking-[0.18em] text-ink-soft uppercase">
           {label}
         </span>
         {provenance && (
@@ -54,8 +54,8 @@ export default function ScenePanel({
 
       {/* performance credits */}
       {credits && (
-        <div className="mono px-4 py-3 text-[0.6875rem] leading-relaxed text-ink-soft sm:px-5">
-          <span className="credit-line mr-3 text-[0.625rem] tracking-[0.24em]">
+        <div className="mono px-4 py-3 text-[0.75rem] leading-relaxed text-ink-soft sm:px-5">
+          <span className="credit-line mr-3 text-[0.75rem] tracking-[0.24em]">
             Performance&nbsp;credits
           </span>
           <span className="text-muted">{credits}</span>

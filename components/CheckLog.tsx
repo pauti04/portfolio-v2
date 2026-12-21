@@ -2,7 +2,7 @@
 
 // The run log — mono lines behind a thin left rule, so it reads as a margin
 // note on the demo above it. Tone is carried by a glyph plus ink weight, never
-// by colour alone; every colour used holds AA on the Blueprint ground. The
+// by colour alone. The
 // scrolling list is keyboard-reachable (a scroll region that cannot take
 // focus is unreachable without a mouse) and takes the site focus ring.
 // Contract unchanged: renders the LogLine[] a runner emits, nothing else.
@@ -28,9 +28,9 @@ const inkWeight: Record<NonNullable<LogLine["tone"]> | "default", string> = {
 export default function CheckLog({ logs }: { logs: LogLine[] }) {
   if (logs.length === 0) return null;
   return (
-    <div role="log" aria-label="run log" className="border-t border-rule-soft px-4 py-3 sm:px-5">
+    <div role="log" aria-label="run log" className="border-t border-rule-soft px-4 py-4 sm:px-7">
       <div
-        className="mono max-h-32 space-y-1 overflow-y-auto border-l border-rule pl-3.5 text-[0.6875rem] leading-relaxed"
+        className="mono max-h-32 space-y-1 overflow-y-auto  text-[0.75rem] leading-relaxed"
         tabIndex={0}
         role="region"
         aria-label="run log lines, scrollable"

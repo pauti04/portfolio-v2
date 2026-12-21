@@ -213,7 +213,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
           "warn",
         );
         log(
-          `${fmtMs(headlineMs)} on the replay clock, this device — not the repo's ~${FIXTURE.reported.firstHeadlineMs} ms, which is submit-to-first-headline measured server-side`,
+          `${fmtMs(headlineMs)} on the replay clock, this device. That isn't the repo's ~${FIXTURE.reported.firstHeadlineMs} ms, which is submit-to-first-headline measured server-side`,
           "muted",
         );
       }
@@ -243,20 +243,20 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
   const pass = identical && headlineOk && storiesOk && TAKE_PRESENT && poolOk && eventsOk;
 
   log(
-    `assert reassembled edition deep-equals the fixture — ${identical ? "identical" : "DIVERGES"}`,
+    `assert reassembled edition deep-equals the fixture: ${identical ? "identical" : "DIVERGES"}`,
     identical ? "ok" : "err",
   );
   log(
-    `assert first headline read before "complete" and equal to the edition's — ${headlineOk ? `delta ${headlineDelta}/${DELTAS}` : "not found"}`,
+    `assert first headline read before "complete" and equal to the edition's: ${headlineOk ? `delta ${headlineDelta}/${DELTAS}` : "not found"}`,
     headlineOk ? "ok" : "err",
   );
   log(
-    `assert every story carries a why-it-matters line — ${WHY_COUNT}/${STORY_COUNT}`,
+    `assert every story carries a why-it-matters line: ${WHY_COUNT}/${STORY_COUNT}`,
     storiesOk ? "ok" : "err",
   );
-  log(`assert an Editor's Take exists — ${TAKE_PRESENT ? "present" : "missing"}`, TAKE_PRESENT ? "ok" : "err");
+  log(`assert an Editor's Take exists: ${TAKE_PRESENT ? "present" : "missing"}`, TAKE_PRESENT ? "ok" : "err");
   log(
-    `assert candidates pooled > stories chosen — ${POOL} → ${STORY_COUNT} (hn + gh + lobsters + reddit + arxiv + show_hn)`,
+    `assert candidates pooled > stories chosen: ${POOL} → ${STORY_COUNT} (hn + gh + lobsters + reddit + arxiv + show_hn)`,
     poolOk ? "ok" : "err",
   );
   log(
@@ -278,7 +278,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
     ],
     summary: pass
       ? `Recorded edition replayed as ${EVENTS} SSE events and reassembled deep-equal to the fixture: ${STORY_COUNT} stories chosen from ${POOL} candidates, ${WHY_COUNT}/${STORY_COUNT} carrying a why-it-matters line, Editor's Take present.`
-      : "Replay of the recorded edition diverged from the fixture — see the report lines.",
+      : "Replay of the recorded edition diverged from the fixture. See the report lines.",
   };
   return result;
 };
@@ -301,7 +301,7 @@ const BUILD = (verification as VerificationFile).results["dispatch"];
 const buildField = (label: string) =>
   BUILD?.metrics.find((m) => m.label === label)?.value ?? "—";
 
-const LABEL = "mono text-[0.625rem] tracking-[0.18em] text-muted uppercase";
+const LABEL = "demo-label";
 
 /** Where in the stream the headline closed: a hairline, the read point in --proj. */
 function StreamMark({ at, of }: { at: number; of: number }) {
@@ -319,13 +319,13 @@ export default function DispatchCheck() {
   const reported = FIXTURE.reported;
 
   return (
-    <div className="p-5 sm:p-6">
+    <div className="px-4 py-5 sm:p-7">
       {/* THE MASTHEAD — headline and stamp, as the recording has them */}
       <section aria-label="the recorded edition, masthead">
         <Reveal variant="dim">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule pb-3">
             <span className="mono text-[0.75rem] text-ink">sample edition</span>
-            <span className="mono text-[0.6875rem] text-muted">
+            <span className="mono text-[0.75rem] text-muted">
               recorded {fmtGeneratedAt(EDITION.generated_at)}, $0.00
             </span>
           </div>
@@ -334,7 +334,7 @@ export default function DispatchCheck() {
           <h4 className="font-display mt-5 max-w-[30ch] text-[clamp(1.375rem,3.2vw,1.875rem)] leading-tight tracking-tight text-ink">
             {EDITION.headline}
           </h4>
-          <p className="mono mt-3 text-[0.6875rem] leading-relaxed text-muted">
+          <p className="mono mt-3 text-[0.75rem] leading-relaxed text-muted">
             {EDITION.role.replace(/_/g, " ")}, {EDITION.skill_level}, {EDITION.depth},{" "}
             {EDITION.domains.length} domains. {STORY_COUNT} stories from {POOL} candidates.
           </p>
@@ -350,14 +350,14 @@ export default function DispatchCheck() {
               <ol className="mt-3 list-none space-y-4">
                 {sec.stories.map((st) => (
                   <li key={st.ref} className="grid grid-cols-[2.25rem_1fr] items-baseline gap-x-3">
-                    <span className="mono text-[0.6875rem] tabular-nums text-muted">{st.ref}</span>
+                    <span className="mono text-[0.75rem] tabular-nums text-muted">{st.ref}</span>
                     <div className="min-w-0">
                       <p className="text-[0.9375rem] leading-snug text-ink">{st.title}</p>
                       <p className="mt-1.5 max-w-[60ch] text-[0.8125rem] leading-relaxed text-ink-soft">
-                        <span className="text-muted">why it matters — </span>
+                        <span className="text-muted">Why it matters: </span>
                         {st.why_it_matters}
                       </p>
-                      <p className="mono mt-1.5 text-[0.625rem] tracking-[0.14em] text-muted uppercase">
+                      <p className="mono mt-1.5 text-[0.75rem] text-muted">
                         {st.source.replace(/_/g, " ")}
                       </p>
                     </div>
@@ -374,7 +374,7 @@ export default function DispatchCheck() {
         <Reveal variant="dim" delay={0.1}>
           <p className={LABEL}>editor&apos;s take</p>
           <p className="mt-3 max-w-[54ch] text-[1rem] leading-relaxed text-ink">{EDITION.take}</p>
-          <p className="mono mt-2.5 text-[0.6875rem] leading-relaxed text-muted">
+          <p className="mono mt-2.5 text-[0.75rem] leading-relaxed text-muted">
             pick {EDITION.editor_pick}. Pull quote: &ldquo;{EDITION.pull_quote}&rdquo;
           </p>
         </Reveal>
@@ -390,7 +390,7 @@ export default function DispatchCheck() {
             <span className="mono text-[0.75rem] text-ink">
               {FIXTURE.protocol.endpoint.split(" (")[0]}, replayed as {EVENTS} events
             </span>
-            <span className="mono text-[0.6875rem] text-muted">
+            <span className="mono text-[0.75rem] text-muted">
               start, delta ×{DELTAS}, complete
             </span>
           </div>
@@ -446,7 +446,7 @@ export default function DispatchCheck() {
         <Reveal variant="dim" delay={0.2}>
           <div className="mt-5 border-t border-rule pt-4">
             <p className={LABEL}>verified at build</p>
-            <p className="mono mt-3 text-[0.6875rem] leading-relaxed text-muted">
+            <p className="mono mt-3 text-[0.75rem] leading-relaxed text-muted">
               {BUILD ? (
                 <>
                   <span className="text-ink-soft">events replayed</span> {buildField("stream events replayed")},{" "}
@@ -461,7 +461,7 @@ export default function DispatchCheck() {
         </Reveal>
 
         <Reveal variant="dim" delay={0.25}>
-          <p className="mono mt-4 max-w-[62ch] border-t border-rule-soft pt-3 text-[0.6875rem] leading-relaxed text-muted">
+          <p className="mono mt-4 max-w-[62ch] border-t border-rule-soft pt-3 text-[0.75rem] leading-relaxed text-muted">
             {tests.passed
               ? `${tests.count} tests, reproduced locally on ${tests.passedOn} (${tests.command})`
               : `${tests.count} tests in the repo's CI`}

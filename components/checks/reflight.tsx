@@ -1,17 +1,18 @@
 "use client";
 
 // ----------------------------------------------------------------------------
-// CHK-01 Reflight — flagship. Two replays, in order:
-//   1. support-run-19, the recorded refund failure, event by event, ending in
-//      the classifier verdict (computed live from the events, not hardcoded).
+// CHK-01 Reflight, the flagship. Two replays, in order:
+//   1. refund-01, a failed run committed to the reflight repo (its scripted
+//      refund agent), tool call by tool call, ending in labels computed here
+//      from the calls with the same rules as sdk/reflight/classify.py.
 //   2. This site's own build-verification run (lib/verification.json),
-//      diffed field-by-field against a live re-run in this tab. Dogfooding:
-//      the flight recorder replaying the page that describes it.
-// Pass = every event replayed + classifier verdict matches the recorded run.
+//      diffed field-by-field against a live re-run in this tab.
+// Pass = every tool call replayed + the labels match the build run.
 // ----------------------------------------------------------------------------
 
 import { useMemo } from "react";
 import type { CheckResult, CheckRunner } from "@/lib/checks/types";
+import recording from "@/lib/checks/fixtures/reflight-refund-01.json";
 import verification from "@/lib/verification.json";
 import Reveal from "@/components/motion/Reveal";
 
@@ -19,67 +20,58 @@ type VerificationFile = { builtAt: string; results: Record<string, CheckResult> 
 const build = verification as VerificationFile;
 
 // ---------------------------------------------------------------------------
-// The recording. Ported from the reflight repo's example suite: an agent
-// passing a string where the refund schema wants a float, retrying the
-// identical call, and looping.
+// The recording. The agent sends the refund amount as a string where the tool
+// wants a number, is refused, and sends the identical call twice more.
 // ---------------------------------------------------------------------------
 
-type RecordedEvent = {
+type Call = {
   seq: number;
-  kind: "llm_call" | "tool_call" | "tool_err";
-  text: string;
-  note?: string;
-  args?: Record<string, unknown>;
-  schema?: Record<string, "float" | "str">;
-  bad: boolean;
+  tool: string;
+  input: Record<string, unknown>;
+  error: boolean;
+  result: string;
 };
 
-const RUN_19: RecordedEvent[] = [
-  { seq: 1, kind: "llm_call", text: 'assistant → "refund order #8841, $129.99"', bad: false },
-  {
-    seq: 2,
-    kind: "tool_call",
-    text: 'refund(amount="129.99")',
-    note: "str, schema wants float",
-    args: { amount: "129.99" },
-    schema: { amount: "float" },
-    bad: true,
-  },
-  { seq: 3, kind: "tool_err", text: "TypeError: amount must be a number", bad: true },
-  {
-    seq: 4,
-    kind: "tool_call",
-    text: 'refund(amount="129.99")',
-    note: "identical retry",
-    args: { amount: "129.99" },
-    schema: { amount: "float" },
-    bad: true,
-  },
-  { seq: 5, kind: "tool_err", text: "TypeError: amount must be a number", bad: true },
-];
+const CALLS: Call[] = recording.calls;
+const SCHEMA: Record<string, Record<string, string>> = recording.schema;
 
-// Classifier — pure, and the same code path feeds the figure and the runner.
-function classify(events: RecordedEvent[]): string {
+const LOOP_THRESHOLD = 3; // classify.py: N identical calls in a row
+const CASCADE_THRESHOLD = 2; // classify.py: consecutive tool errors
+
+const wrongArgs = (c: Call) =>
+  Object.entries(SCHEMA[c.tool] ?? {}).some(
+    ([key, want]) => key in c.input && typeof c.input[key] !== want,
+  );
+
+/** Longest run of neighbours for which `same` holds. */
+function longestStreak(calls: Call[], same: (a: Call, b: Call) => boolean): number {
+  let best = calls.length ? 1 : 0;
+  let streak = 1;
+  for (let i = 1; i < calls.length; i++) {
+    streak = same(calls[i - 1], calls[i]) ? streak + 1 : 1;
+    best = Math.max(best, streak);
+  }
+  return best;
+}
+
+// Classifier: pure, and the same code path feeds the figure and the runner.
+function classify(calls: Call[]): string {
   const labels: string[] = [];
-  const wrongArgs = events.some(
-    (e) =>
-      e.kind === "tool_call" &&
-      e.args !== undefined &&
-      e.schema !== undefined &&
-      Object.entries(e.schema).some(
-        ([key, want]) => want === "float" && typeof e.args?.[key] === "string",
-      ),
-  );
-  if (wrongArgs) labels.push("wrong_tool_args");
-  const calls = events.filter((e) => e.kind === "tool_call");
-  const loop = calls.some(
-    (c, i) => i > 0 && JSON.stringify(calls[i - 1].args) === JSON.stringify(c.args),
-  );
-  if (loop) labels.push("loop");
+  if (calls.some(wrongArgs)) labels.push("wrong_tool_args");
+  const identical = (a: Call, b: Call) =>
+    a.tool === b.tool && JSON.stringify(a.input) === JSON.stringify(b.input);
+  if (longestStreak(calls, identical) >= LOOP_THRESHOLD) labels.push("loop");
+  const bothFailed = (a: Call, b: Call) => a.error && b.error;
+  if (longestStreak(calls, bothFailed) >= CASCADE_THRESHOLD) labels.push("tool_error_cascade");
   return labels.length > 0 ? labels.join(" · ") : "clean";
 }
 
-const TOTAL_EVENTS = RUN_19.length + 1; // 5 recorded events + the classify step
+const callText = (c: Call) =>
+  `${c.tool}(${Object.entries(c.input)
+    .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
+    .join(", ")})`;
+
+const TOTAL = CALLS.length;
 
 // The build run's recorded fields, and the live re-run of the same fields.
 const recordedField = (label: string): string =>
@@ -87,13 +79,13 @@ const recordedField = (label: string): string =>
 
 function reRun() {
   return {
-    "events replayed": `${TOTAL_EVENTS}/${TOTAL_EVENTS}`,
-    classification: classify(RUN_19),
+    "tool calls replayed": `${TOTAL}/${TOTAL}`,
+    classification: classify(CALLS),
     cost: "$0.00", // replay never touches the network; nothing to bill
   } as const;
 }
 
-const DIFF_FIELDS = ["events replayed", "classification", "cost"] as const;
+const DIFF_FIELDS = ["tool calls replayed", "classification", "cost"] as const;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -106,18 +98,21 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
   };
 
   await pause(240);
-  log("replaying support-run-19 · 6 events · network hard-blocked", "muted");
+  log(`replaying ${recording.run} · ${TOTAL} tool calls · no network`, "muted");
+  const firstBad = CALLS.find(wrongArgs);
+  if (firstBad) {
+    await pause(360);
+    log(`${String(firstBad.seq).padStart(2, "0")} ${callText(firstBad)}, a string where the schema wants a number`, "err");
+  }
   await pause(360);
-  log('02 refund(amount="129.99") — str where the schema wants float', "err");
-  await pause(360);
-  log("04 identical retry: same tool, same args", "err");
+  log("then the identical call twice more, refused both times", "err");
 
   const started = performance.now();
   const live = reRun();
   const replayMs = performance.now() - started;
 
   await pause(360);
-  log(`06 classifier verdict: ${live.classification}`, "warn");
+  log(`labels: ${live.classification}`, "warn");
 
   await pause(360);
   log(
@@ -139,7 +134,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
 
   await pause(240);
   log(
-    `replayed ${TOTAL_EVENTS}/${TOTAL_EVENTS} events · ${replayMs < 1 ? "<1" : Math.round(replayMs)} ms · $0.00`,
+    `replayed ${TOTAL}/${TOTAL} tool calls · ${replayMs < 1 ? "<1" : Math.round(replayMs)} ms · $0.00`,
     pass ? "ok" : "err",
   );
 
@@ -147,7 +142,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
     pass,
     mode: "live",
     metrics: [
-      { label: "events replayed", value: `${TOTAL_EVENTS}/${TOTAL_EVENTS}` },
+      { label: "tool calls replayed", value: `${TOTAL}/${TOTAL}` },
       { label: "classification", value: live.classification },
       { label: "fields diverging from build run", value: `${divergent}/${DIFF_FIELDS.length}` },
       { label: "replay time", value: replayMs < 1 ? "<1 ms" : `${Math.round(replayMs)} ms` },
@@ -164,7 +159,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
 // the most weight on the page.
 //
 // A run is a route, so the replay is drawn as one: a thread down the left
-// with a node per event, the failing beats filled and set in full ink, the
+// with a node per tool call, the failing beats filled and set in full ink, the
 // classifier's verdict as the arrival ring at the end of the line. The same
 // vocabulary as the page's own spine, one shade quieter — no accent inside a
 // demo body, no glass, no chrome. State is carried by glyph and ink weight
@@ -178,6 +173,8 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
 // Geometry of the thread. NODE_Y is the node's centre, measured from the top
 // of its row; GAP is the list's own space-y, so a connector reaches exactly
 // from one node's centre to the next and is masked where the node sits on it.
+// NODE_X puts the thread in the list's left padding, clear of the numbers.
+const NODE_X = -30.5;
 const NODE_Y = 7.5;
 const GAP = 16;
 
@@ -189,7 +186,7 @@ function BeatNode({ bad, arrival = false }: { bad: boolean; arrival?: boolean })
       aria-hidden="true"
       className="absolute rounded-full"
       style={{
-        left: `${5.5 - size / 2}px`,
+        left: `${NODE_X - size / 2}px`,
         top: `${NODE_Y - size / 2}px`,
         width: size,
         height: size,
@@ -208,7 +205,7 @@ function BeatThread() {
   return (
     <span
       aria-hidden="true"
-      className="absolute left-[5px] w-px"
+      className="absolute -left-[31px] w-px"
       style={{ top: `${NODE_Y}px`, bottom: `${-(GAP + NODE_Y)}px`, background: "var(--rule)" }}
     />
   );
@@ -220,43 +217,42 @@ export default function ReflightCheck() {
   const clean = divergent === 0;
 
   return (
-    <div className="p-5 sm:p-6">
-      {/* THE REPLAY — the recorded failure, event by event, on its own thread */}
-      <section aria-label="recorded failure, replayed event by event">
+    <div className="px-4 py-5 sm:p-7">
+      {/* THE REPLAY: the recorded failure, call by call, on its own thread */}
+      <section aria-label="recorded failure, replayed call by call">
         <Reveal variant="dim">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule pb-3">
-            <span className="mono text-[0.75rem] text-ink">support-run-19</span>
-            <span className="mono text-[0.6875rem] text-muted">
-              recorded failure, network hard-blocked, $0.00
+            <span className="mono text-[0.75rem] text-ink">{recording.run}</span>
+            <span className="mono text-[0.75rem] text-muted">
+              recorded failure from the repo, replayed offline
             </span>
           </div>
         </Reveal>
 
         <ol className="mt-5 list-none space-y-4 pl-9">
-          {RUN_19.map((e, i) => (
-            <li key={e.seq} className="relative">
+          {CALLS.map((c, i) => (
+            <li key={c.seq} className="relative">
               <BeatThread />
-              <BeatNode bad={e.bad} />
+              <BeatNode bad={c.error} />
               <Reveal variant="lift" delay={0.07 * i}>
-                <div className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-3">
+                <div className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-x-3">
                   <span
                     className={`font-display text-[0.9375rem] leading-none tabular-nums ${
-                      e.bad ? "text-ink" : "text-muted"
+                      c.error ? "text-ink" : "text-muted"
                     }`}
                   >
-                    {String(e.seq).padStart(2, "0")}
+                    {String(c.seq).padStart(2, "0")}
                   </span>
                   <div>
-                    <span className="mono block text-[0.625rem] tracking-[0.18em] text-muted uppercase">
-                      {e.kind.replace("_", " ")}
-                    </span>
                     <p
-                      className={`mono mt-1 text-xs leading-relaxed ${
-                        e.bad ? "text-ink" : "text-ink-soft"
+                      className={`mono text-xs leading-relaxed break-words ${
+                        c.error ? "text-ink" : "text-ink-soft"
                       }`}
                     >
-                      {e.text}
-                      {e.note && <span className="text-muted"> ← {e.note}</span>}
+                      {callText(c)}
+                    </p>
+                    <p className="mono mt-1 text-[0.75rem] leading-relaxed break-words text-muted">
+                      {c.result}
                     </p>
                   </div>
                 </div>
@@ -267,21 +263,22 @@ export default function ReflightCheck() {
           {/* arrival: the classifier's verdict, computed from the events above */}
           <li className="relative">
             <BeatNode bad={false} arrival />
-            <Reveal variant="lift" delay={0.07 * RUN_19.length}>
-              <div className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-3">
-                <span className="font-display text-[0.9375rem] leading-none tabular-nums text-ink">
-                  06
+            <Reveal variant="lift" delay={0.07 * TOTAL}>
+              <div className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-x-3">
+                <span aria-hidden="true" className="font-display text-[0.9375rem] leading-none text-ink">
+                  →
                 </span>
                 <div>
-                  <span className="mono block text-[0.625rem] tracking-[0.18em] text-muted uppercase">
-                    classifier verdict
+                  <span className="mono block text-[0.75rem] text-muted">
+                    failure labels
                   </span>
-                  <p className="mono mt-1.5 text-[1.0625rem] leading-tight font-medium tracking-[0.02em] text-ink">
+                  <p className="mono mt-1.5 text-[1.0625rem] leading-snug font-medium tracking-[0.02em] break-words text-ink">
                     {live.classification}
                   </p>
                   <p className="mt-2.5 max-w-[54ch] text-[0.8125rem] leading-relaxed text-muted">
-                    Computed from the five events above rather than stored with them. The
-                    same function produces this label here and in the check.
+                    Worked out here from the {TOTAL} calls above, using the same rules as the
+                    package. The full recording has {recording.eventsInRecording} events. The
+                    numbers on the left are their positions in it.
                   </p>
                 </div>
               </div>
@@ -300,15 +297,36 @@ export default function ReflightCheck() {
             <span className="mono text-[0.75rem] text-ink">
               this site&apos;s own build-verification run
             </span>
-            <span className="mono text-[0.6875rem] text-muted">
+            <span className="mono text-[0.75rem] text-muted">
               recorded {build.builtAt.slice(0, 10)}, re-run in this tab
             </span>
           </div>
         </Reveal>
 
         <Reveal variant="lift" delay={0.1}>
+          <dl className="mono mt-4 text-xs sm:hidden">
+            {DIFF_FIELDS.map((f) => {
+              const match = recordedField(f) === live[f];
+              return (
+                <div key={f} className="border-b border-rule-soft py-3 last:border-b-0">
+                  <dt className="flex items-baseline justify-between gap-x-3 text-muted">
+                    {f}
+                    <span className={`status-icon status-${match ? "pass" : "fail"} text-xs`}>
+                      {match ? "match" : "diverges"}
+                    </span>
+                  </dt>
+                  <dd className="mt-1 break-words text-ink">{live[f]}</dd>
+                  {!match && (
+                    <dd className="mt-1 break-words text-ink-soft">
+                      recorded at build: {recordedField(f)}
+                    </dd>
+                  )}
+                </div>
+              );
+            })}
+          </dl>
           <div
-            className="mt-4 overflow-x-auto"
+            className="mt-4 hidden overflow-x-auto sm:block"
             tabIndex={0}
             role="region"
             aria-label="Scrollable table: build-verification diff"
@@ -319,7 +337,7 @@ export default function ReflightCheck() {
                 performed in this browser.
               </caption>
               <thead>
-                <tr className="border-b border-rule text-[0.625rem] tracking-[0.18em] text-muted uppercase">
+                <tr className="border-b border-rule text-[0.75rem] text-muted">
                   <th scope="col" className="py-2.5 pr-5 font-normal">
                     field
                   </th>
@@ -342,8 +360,8 @@ export default function ReflightCheck() {
                   return (
                     <tr key={f} className="border-b border-rule-soft last:border-b-0">
                       <td className="py-2.5 pr-5 whitespace-nowrap text-muted">{f}</td>
-                      <td className="py-2.5 pr-5 whitespace-nowrap text-ink-soft">{rec}</td>
-                      <td className="py-2.5 pr-5 whitespace-nowrap text-ink">{now}</td>
+                      <td className="py-2.5 pr-5 text-ink-soft">{rec}</td>
+                      <td className="py-2.5 pr-5 text-ink">{now}</td>
                       <td className="py-2.5 whitespace-nowrap">
                         <span
                           className={`status-icon status-${match ? "pass" : "fail"} text-xs`}
@@ -362,7 +380,7 @@ export default function ReflightCheck() {
         <Reveal variant="dim" delay={0.2}>
           <p className="mt-4 max-w-[62ch] text-[0.8125rem] leading-relaxed text-muted">
             {clean
-              ? `All ${DIFF_FIELDS.length} fields identical. The page replays its own recording cleanly. The replay never touches the network, which is why it costs $0.00.`
+              ? `All ${DIFF_FIELDS.length} fields identical. The replay never touches the network, which is why it costs $0.00.`
               : `${divergent} of ${DIFF_FIELDS.length} fields diverge from the recorded run.`}
           </p>
         </Reveal>

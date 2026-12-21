@@ -21,18 +21,18 @@ export default function Milestone({
   return (
     <li
       ref={ref}
-      className="on-rail"
-      style={enterStyle(delay, { "--node-top": "0.28rem" })}
+      className="border-t border-rule pt-4"
+      style={enterStyle(delay)}
     >
-      <p className="mono text-xs tracking-[0.14em] text-muted uppercase">{item.when}</p>
-      <h3 className="mt-2 text-lg leading-snug font-medium text-ink sm:text-xl">
+      <p className="meta text-[0.9375rem] text-ink-soft">{item.when}</p>
+      <h3 className="head-type mt-1.5 text-xl sm:text-2xl">
         {item.title}
       </h3>
-      <p className="mt-2 max-w-[58ch] text-[0.9375rem] leading-relaxed text-ink-soft">
+      <p className="mt-2 max-w-[58ch] leading-relaxed text-ink-soft">
         {item.detail}
       </p>
       {item.note && (
-        <p className="mt-2 max-w-[58ch] text-[0.875rem] leading-relaxed text-muted">
+        <p className="mt-2 max-w-[58ch] text-[0.9375rem] leading-relaxed text-muted">
           {item.note}
         </p>
       )}

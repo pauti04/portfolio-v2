@@ -1,40 +1,24 @@
 "use client";
 
 // ----------------------------------------------------------------------------
-// A PROJECT STOP — one thing he built, planted on the route where he built it.
+// One project: a plate in the project's colour with what it is and its numbers,
+// joined to a dark screen where the demo runs. On a wide screen
+// they sit side by side, or with `wide` the plate runs across the top. On a
+// phone everything stacks.
 //
-// Name, one line on what it is, the audited headline numbers, the live demo
-// body, and a run control wired straight into the existing RunAllProvider.
-// Every number and every word of framing is read from lib/claims.ts via
-// lib/journey.ts; nothing is authored here.
-//
-// The demo body is passed in as children — this component is the frame, the
-// check components are the picture, and they are restyled on their own stage.
-//
-// Colour: the root publishes --proj (lib/projectColors.ts) so the block and
-// everything inside it carry one accent. It lands in exactly five places —
-// the eyebrow, the headline VALUES, the 2px tab, the "Figure N —" prefix, and
-// (via globals.css) the live dot / running state / run control — and nowhere
-// else. Name, tagline, labels, notes and copy stay ink. Nothing here is
-// colour-only: every accented value sits next to its label.
+// Every number and sentence is read from lib/claims.ts through lib/journey.ts.
+// The colour comes from lib/projectColors.ts as --proj, and never says anything
+// on its own: every coloured value has its label next to it.
 // ----------------------------------------------------------------------------
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import CheckLog from "@/components/CheckLog";
 import { RUN_CONTROL_CLASS, useChecks } from "@/components/RunAllProvider";
-import { claimBySlug, type CheckSlug } from "@/lib/claims";
+import { WRITING, claimBySlug, type CheckSlug } from "@/lib/claims";
 import { headlineEvidence, taglineFor } from "@/lib/journey";
 import { projectAccent } from "@/lib/projectColors";
 import { enterStyle, useEnterRef } from "./Enter";
-
-type Variant = "stop" | "companion";
-
-const NAME_SIZE: Record<string, string> = {
-  xl: "text-[clamp(2.5rem,8vw,4.75rem)]",
-  lg: "text-[clamp(2.125rem,6.5vw,3.5rem)]",
-  md: "text-[clamp(1.875rem,5.5vw,2.875rem)]",
-  sm: "text-[clamp(1.75rem,5vw,2.5rem)]",
-};
 
 /** verification.json seeds these, so the label is honest before anyone clicks. */
 function provenanceOf(mode: "live" | "recorded" | "build" | undefined) {
@@ -43,27 +27,41 @@ function provenanceOf(mode: "live" | "recorded" | "build" | undefined) {
   return { key: "build-verified", label: "verified at build" };
 }
 
+const STATUS = { idle: "Not run yet", running: "Running", pass: "Passing", fail: "Failing" };
+
+/** The wide display face draws × with holes in it, so that one sign is set in the text face. */
+function withTimes(value: string): ReactNode {
+  const [before, after] = value.split("×");
+  if (after === undefined) return value;
+  return (
+    <>
+      {before}
+      <span className="font-sans font-bold">×</span>
+      {after}
+    </>
+  );
+}
+
 export default function ProjectStop({
   slug,
   children,
-  variant = "stop",
-  delay = 0,
-  onRail = true,
+  companion = false,
+  wide = false,
 }: {
   slug: CheckSlug;
-  /** the live demo body */
+  /** the demo */
   children: ReactNode;
-  variant?: Variant;
-  delay?: number;
-  /** false outside the journey section, where there is no route line to hang off */
-  onRail?: boolean;
+  /** shares its core with the project above, so it sits closer and quieter */
+  companion?: boolean;
+  /** plate across the full width with the demo under it, for the wider demos */
+  wide?: boolean;
 }) {
   const claim = claimBySlug(slug);
   const { states, runCheck } = useChecks();
   const state = states[slug];
   const ref = useEnterRef<HTMLElement>();
 
-  const companion = variant === "companion";
+  const flagship = claim.size === "xl";
   const evidence = headlineEvidence(slug, companion ? 2 : 3);
   const provenance = provenanceOf(state.result?.mode);
   const running = state.status === "running";
@@ -81,6 +79,7 @@ export default function ProjectStop({
             : `pass, ${provenance.label}`
           : "not run yet";
 
+  const post = WRITING.find((w) => w.project === slug);
   const headingId = `stop-${slug}-name`;
 
   return (
@@ -88,97 +87,84 @@ export default function ProjectStop({
       ref={ref}
       id={`stop-${slug}`}
       aria-labelledby={headingId}
-      className={`scroll-mt-16 proj-tab ${
-        companion
-          ? "proj-tab-short mt-12 sm:mt-14"
-          : onRail
-            ? "on-rail on-rail-stop"
-            : "mt-16 border-t border-rule-soft pt-16 sm:mt-20 sm:pt-20 [--proj-tab-top:4rem] sm:[--proj-tab-top:5rem]"
+      className={`project-card scroll-mt-24 ${wide ? "is-wide" : ""} ${flagship ? "is-flagship" : ""} ${
+        companion ? "mt-4 sm:mt-6" : "mt-10 sm:mt-16"
       }`}
-      style={enterStyle(delay, { "--node-top": "0.3rem", "--proj": projectAccent(slug) })}
+      style={enterStyle(0, { "--proj": projectAccent(slug) })}
     >
-      <p className="eyebrow proj-ink">
-        {companion
-          ? "Shares the core above"
-          : onRail
-            ? "Built here"
-            : "System"}
-        <span aria-hidden="true">, </span>
-        {claim.id}
-      </p>
+      <div className="on-plate plate">
+        <div className="plate-stick">
+          {companion && <p className="mb-3 font-bold">Same core, as a GitHub Action</p>}
+          <h3 id={headingId} className="city-type plate-name">
+            {claim.name}
+          </h3>
+          <p
+            className={`mt-5 max-w-[46ch] leading-snug text-ink ${wide ? "text-xl sm:text-2xl" : "text-lg"}`}
+          >
+            {taglineFor(slug)}
+          </p>
 
-      <h3
-        id={headingId}
-        className={`city-type mt-4 ${NAME_SIZE[companion ? "sm" : claim.size]}`}
-      >
-        {claim.name}
-      </h3>
+          <dl className="plate-numbers">
+            {evidence.map((row) => (
+              <div key={row.metric} className="min-w-0">
+                <dt className="leading-snug font-bold text-ink">{row.metric}</dt>
+                <dd className="numeral plate-value">{withTimes(row.value)}</dd>
+                <dd className="mt-2 max-w-[44ch] text-[0.9375rem] leading-snug text-ink-soft">
+                  {row.note}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-      <p
-        className={`mt-4 max-w-[54ch] leading-relaxed text-ink-soft ${
-          companion ? "text-[1rem]" : "text-[1.0625rem] sm:text-lg"
-        }`}
-      >
-        {taglineFor(slug)}
-      </p>
+          <p className="mt-8 max-w-[62ch] text-[0.9375rem] leading-relaxed text-ink-soft">
+            <span className="font-bold text-ink">Limits.</span> {claim.limits}
+          </p>
+          <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a className="btn" href={claim.source}>
+              Code on GitHub
+            </a>
+            {post && !companion && (
+              <Link className="quiet-link font-medium" href={post.href}>
+                Read the write-up
+              </Link>
+            )}
+            <Link className="quiet-link font-medium" href={`/proof#${slug}`}>
+              Where the numbers come from
+            </Link>
+          </p>
+        </div>
+      </div>
 
-      {/* the audited headline numbers */}
-      <dl
-        className={`mt-8 grid gap-x-10 gap-y-6 ${
-          companion ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"
-        }`}
-      >
-        {evidence.map((row) => (
-          <div key={row.metric} className="min-w-0">
-            <dt className="mono text-[0.6875rem] tracking-[0.14em] text-muted uppercase">
-              {row.metric}
-            </dt>
-            <dd className="proj-ink font-display mt-2 text-[1.75rem] leading-none tracking-tight tabular-nums">
-              {row.value}
-            </dd>
-            <dd className="mt-2 text-[0.8125rem] leading-snug text-muted">{row.note}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {/* what the demo below is doing */}
-      <p className="mt-9 max-w-[60ch] text-[0.9375rem] leading-relaxed text-ink-soft">
-        {claim.figure.caption}
-      </p>
-
-      {/* the live demo, in a warm panel */}
-      <div className="warm-panel mt-4 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="mono text-[0.6875rem] tracking-[0.18em] text-ink-soft uppercase">
-              <span className="proj-ink">Figure {claim.figure.n} —</span> {claim.name}
+      <div className="demo-well screen">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pt-5 pb-4 sm:px-7 sm:pt-7">
+          <p className="flex min-w-0 flex-col gap-x-5 gap-y-1 sm:flex-row sm:items-baseline">
+            <span
+              className={`status-icon status-${state.status} text-[0.9375rem] font-bold`}
+              aria-hidden="true"
+            >
+              {STATUS[state.status]}
             </span>
             <span className="provenance" data-mode={provenance.key}>
               {provenance.label}
             </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span
-              className={`status-icon status-${state.status} text-[0.6875rem]`}
-              aria-hidden="true"
-            >
-              {statusLabel}
-            </span>
-            <button
-              type="button"
-              className={RUN_CONTROL_CLASS}
-              onClick={() => runCheck(slug)}
-              disabled={running}
-              aria-label={`Run the ${claim.name} check — currently ${statusLabel}`}
-            >
-              {running ? "running…" : state.ranByVisitor ? "run again" : "run it"}
-            </button>
-          </div>
+          </p>
+          <button
+            type="button"
+            className={RUN_CONTROL_CLASS}
+            onClick={() => runCheck(slug)}
+            disabled={running}
+            aria-label={`Run the ${claim.name} check, currently ${statusLabel}`}
+          >
+            {running ? "Running…" : state.ranByVisitor ? "Run again" : "Run it"}
+          </button>
         </div>
 
+        <p className="max-w-[68ch] px-4 pb-5 text-[0.9375rem] leading-relaxed text-ink-soft sm:px-7">
+          {claim.figure.caption}
+        </p>
+
         <div
-          className="demo-well overflow-x-auto"
+          className="overflow-x-auto border-t border-rule-soft"
           tabIndex={0}
           role="region"
           aria-label={`${claim.name} demo`}
@@ -188,20 +174,10 @@ export default function ProjectStop({
 
         <CheckLog logs={state.logs} />
 
-        <p className="mono px-4 py-3 text-[0.6875rem] leading-relaxed text-muted sm:px-5">
+        <p className="mono mt-auto border-t border-rule-soft px-4 py-4 text-[0.75rem] leading-relaxed text-muted sm:px-7">
           {claim.reference}
         </p>
       </div>
-
-      {/* the honest footer */}
-      <p className="mt-5 max-w-[62ch] text-[0.875rem] leading-relaxed text-muted">
-        <span className="text-ink-soft">Limits:</span> <em>{claim.limits}</em>
-      </p>
-      <p className="mt-3">
-        <a className="quiet-link mono text-[0.8125rem]" href={claim.source}>
-          {claim.source.replace("https://", "")}
-        </a>
-      </p>
     </article>
   );
 }

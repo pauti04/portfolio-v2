@@ -220,11 +220,11 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
   });
   log("assert every leaf-to-root walk lands on the labeled owning team", walkConsistent ? "ok" : "err");
   log(
-    `assert |attributed − ledger| < $${EPSILON_USD} — off by $${Math.abs(unexplainedUsd).toExponential(1)}`,
+    `assert |attributed − ledger| < $${EPSILON_USD}: off by $${Math.abs(unexplainedUsd).toExponential(1)}`,
     reconciles ? "ok" : "err",
   );
   log(
-    `assert shares sum to 100% ± ${EPSILON_PCT}% — got ${shareSum.toFixed(6)}%`,
+    `assert shares sum to 100% ± ${EPSILON_PCT}%: got ${shareSum.toFixed(6)}%`,
     sharesSum100 ? "ok" : "err",
   );
   log(
@@ -261,7 +261,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
     ],
     summary: pass
       ? `${fmtInt(total)} synthetic CloudTrail events (${g.spec.label} window) attributed to ${TEAMS.length} teams in this tab. Totals reconcile to the cent.`
-      : `Attribution over ${fmtInt(total)} events (${g.spec.label} window) failed to reconcile — see the report lines.`,
+      : `Attribution over ${fmtInt(total)} events (${g.spec.label} window) failed to reconcile. See the report lines.`,
   };
   return result;
 };
@@ -326,7 +326,7 @@ function referenceRows(g: Graph) {
   };
 }
 
-const LABEL = "text-[0.6875rem] uppercase tracking-[0.18em] text-muted";
+const LABEL = "demo-label";
 
 function ShareBar({ pct, live = false }: { pct: number; live?: boolean }) {
   return (
@@ -352,7 +352,7 @@ function WindowPicker({ selected }: { selected: WindowId }) {
               type="button"
               aria-pressed={on}
               onClick={() => setSelectedWindow(id)}
-              className={`rounded-full border px-2.5 py-1 text-[0.6875rem] transition-colors ${
+              className={`rounded-full border px-2.5 py-1 text-[0.75rem] transition-colors ${
                 on
                   ? "border-ink-soft bg-panel text-ink"
                   : "border-rule text-muted hover:border-ink-soft hover:text-ink-soft"
@@ -363,7 +363,7 @@ function WindowPicker({ selected }: { selected: WindowId }) {
           );
         })}
       </div>
-      <p className="mt-2 text-[0.6875rem] leading-relaxed text-muted">
+      <p className="mt-2 text-[0.75rem] leading-relaxed text-muted">
         {WINDOWS[selected].blurb}. {WINDOWS[selected].teams.length} teams,{" "}
         {WINDOWS[selected].nodes.length} resources, synthetic by design.
       </p>
@@ -379,7 +379,7 @@ function BuildStrip() {
         {WINDOW_IDS.map((id) => {
           const f = buildFigures(id);
           return (
-            <p key={id} className="text-[0.6875rem] leading-relaxed text-muted">
+            <p key={id} className="text-[0.75rem] leading-relaxed text-muted">
               <span className="text-ink-soft">{WINDOWS[id].label}</span>: ledger {f.ledger},
               attributed {f.attributed}, unexplained {f.unexplained}
               {f.known ? "" : " (not in this build's verification.json)"}
@@ -401,7 +401,7 @@ export default function CostDNACheck() {
   if (!view.ran) {
     const ref = referenceRows(g);
     return (
-      <div className="mono p-4 sm:p-5">
+      <div className="mono px-4 py-5 sm:p-7">
         <WindowPicker selected={selected} />
 
         <div className="mt-5 border-t border-rule pt-4">
@@ -423,7 +423,7 @@ export default function CostDNACheck() {
               </div>
             ))}
           </div>
-          <p className="mt-3 max-w-[62ch] text-[0.6875rem] leading-relaxed text-muted">
+          <p className="mt-3 max-w-[62ch] text-[0.75rem] leading-relaxed text-muted">
             {ref.note}. Run the check and this window is generated and reconciled here, on your
             device.
           </p>
@@ -435,7 +435,7 @@ export default function CostDNACheck() {
   }
 
   return (
-    <div className="mono p-4 sm:p-5">
+    <div className="mono px-4 py-5 sm:p-7">
       <WindowPicker selected={selected} />
 
       <p className={`${LABEL} mt-5 border-t border-rule pt-4`}>the {g.spec.label} window, attributed in this tab</p>
@@ -449,7 +449,7 @@ export default function CostDNACheck() {
               <th
                 key={h}
                 scope="col"
-                className="border-b border-rule pr-3 pb-2 text-[0.6875rem] font-normal tracking-[0.14em] text-muted uppercase"
+                className="border-b border-rule pr-3 pb-2 text-[0.75rem] font-normal text-muted"
               >
                 {h}
               </th>
@@ -490,7 +490,7 @@ export default function CostDNACheck() {
             <span
               className={`text-[0.75rem] leading-relaxed ${reconciles ? "text-ink-soft" : "font-medium text-ink"}`}
             >
-              assert attributed {fmtUsd(view.attributedUsd)} = ledger {fmtUsd(view.ledgerUsd)} —
+              assert attributed {fmtUsd(view.attributedUsd)} = ledger {fmtUsd(view.ledgerUsd)},
               unexplained {fmtUsd(Math.abs(view.unexplainedUsd))}{" "}
               {reconciles ? "(holds)" : "(violated)"}
             </span>
@@ -510,7 +510,7 @@ export default function CostDNACheck() {
 
       <BuildStrip />
 
-      <p className="mt-5 max-w-[62ch] border-t border-rule pt-3 text-[0.6875rem] leading-relaxed text-muted">
+      <p className="mt-5 max-w-[62ch] border-t border-rule pt-3 text-[0.75rem] leading-relaxed text-muted">
         Attribution walks spend from leaf resources back to the owning teams. The totals have
         to reconcile or the check fails.
       </p>

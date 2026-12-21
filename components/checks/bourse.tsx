@@ -245,22 +245,20 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
     ],
     summary: pass
       ? `${fmtInt(total)} orders matched in this tab at ${fmtOps(opsPerSec)} ops/sec. The book stayed sorted and uncrossed.`
-      : `Book invariant violated after ${fmtInt(total)} orders — see the report lines.`,
+      : `Book invariant violated after ${fmtInt(total)} orders. See the report lines.`,
   };
   return result;
 };
 
 /* ------------------------------------------------------------------ visual */
-// The book, mirrored around its own spread. This is the one demo on the site
-// allowed a second and third hue, because in an order book the colour IS the
-// data: bid and ask are opposite sides of a trade and every trader on earth
-// reads them that way. Both tones are desaturated into the warm palette and
-// both clear AA on the well (bid 6.9:1, ask 6.4:1) — and neither ever carries
-// meaning alone: the columns are labeled and the sides are mirrored.
+// The book, mirrored around its own spread. This demo gets two extra colours
+// because in an order book the colour is the data: bids and asks are opposite
+// sides of a trade. Neither carries it alone; the columns are labelled and the
+// sides are mirrored.
 
 const BOOK_TONES = {
-  "--bid": "#74a67e",
-  "--ask": "#e0736f",
+  "--bid": "#5fdca3",
+  "--ask": "#ff8f8a",
 } as CSSProperties;
 
 function BookRow({
@@ -344,12 +342,12 @@ export default function BourseCheck() {
   const spreadTxt = bothSides ? (ba - bb).toFixed(2) : "—";
 
   return (
-    <div className="p-4 sm:p-5" style={BOOK_TONES}>
+    <div className="px-4 py-5 sm:p-7" style={BOOK_TONES}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule pb-3">
         <span className="mono text-[0.75rem] text-ink">
           price-time priority, matched in this tab
         </span>
-        <span className="mono text-[0.6875rem] text-muted">
+        <span className="mono text-[0.75rem] text-muted">
           {view.ran ? "after the burst" : "seeded book, not yet run"}
         </span>
       </div>
@@ -357,7 +355,7 @@ export default function BourseCheck() {
       {/* the book, mirrored around the spread */}
       <div className="mono mt-4 grid grid-cols-2 gap-x-5 text-xs sm:gap-x-8">
         <div>
-          <div className="mono grid grid-cols-[2.25rem_1fr] gap-2 text-[0.625rem] tracking-[0.16em] text-muted uppercase">
+          <div className="mono grid grid-cols-[2.25rem_1fr] gap-2 text-[0.75rem] text-muted">
             <span>qty</span>
             <span className="text-right" style={{ color: "var(--bid)" }}>
               bid
@@ -371,7 +369,7 @@ export default function BourseCheck() {
           </ul>
         </div>
         <div>
-          <div className="mono grid grid-cols-[1fr_2.25rem] gap-2 text-[0.625rem] tracking-[0.16em] text-muted uppercase">
+          <div className="mono grid grid-cols-[1fr_2.25rem] gap-2 text-[0.75rem] text-muted">
             <span style={{ color: "var(--ask)" }}>ask</span>
             <span className="text-right">qty</span>
           </div>
@@ -386,7 +384,7 @@ export default function BourseCheck() {
 
       {/* the spread — the one number the whole book exists to produce */}
       <div className="mono mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-rule pt-3 text-[0.75rem]">
-        <span className="text-[0.625rem] tracking-[0.16em] text-muted uppercase">best</span>
+        <span className="text-[0.75rem] text-muted">best</span>
         <span className="tabular-nums" style={{ color: "var(--bid)" }}>
           {bb !== undefined ? bb.toFixed(2) : "—"}
         </span>
@@ -408,14 +406,14 @@ export default function BourseCheck() {
             </span>
             <span className="text-[0.875rem] text-ink-soft">ops/sec on this device</span>
           </div>
-          <p className="mono mt-2 text-[0.6875rem] tabular-nums text-muted">
+          <p className="mono mt-2 text-[0.75rem] tabular-nums text-muted">
             {fmtInt(view.orders)} orders in {view.workMs.toFixed(1)} ms, {fmtInt(view.matched)}{" "}
             of them matched. Matching work only, yields excluded.
           </p>
 
           {view.batches.length > 0 && (
             <figure className="mt-4">
-              <figcaption className="mono text-[0.6875rem] text-muted">
+              <figcaption className="mono text-[0.75rem] text-muted">
                 throughput per batch of {fmtInt(2500)} orders
               </figcaption>
               <ThroughputPlot batches={view.batches} />
@@ -432,7 +430,7 @@ export default function BourseCheck() {
                 <span
                   className={`status-icon status-${inv.ok ? "pass" : "fail"} text-[0.75rem]`}
                 >
-                  {inv.name} — {inv.ok ? "holds" : "violated"}
+                  {inv.name}: {inv.ok ? "holds" : "violated"}
                 </span>
               </li>
             ))}

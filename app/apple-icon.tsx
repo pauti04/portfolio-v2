@@ -1,12 +1,9 @@
-// ----------------------------------------------------------------------------
-// The mark, 180 px, for the iOS home screen. Same drawing as app/icon.tsx at
-// scale; no rounded corners of its own — iOS applies its mask. Colours mirror
-// app/themes/a.css.
-// ----------------------------------------------------------------------------
+// The same mark as app/icon.tsx at 180 px for the iOS home screen, square
+// because iOS rounds the corners itself.
 
 import { ImageResponse } from "next/og";
 
-// Rendered once at build; `output: "export"` requires the route to say so.
+// `output: "export"` requires the route to say so.
 export const dynamic = "force-static";
 
 export const size = { width: 180, height: 180 };
@@ -22,22 +19,18 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          position: "relative",
-          background: "#1E2438",
+          background: "#2346e6",
         }}
       >
         <div
           style={{
-            position: "absolute",
-            top: 22,
-            bottom: 22,
-            left: 85,
-            width: 10,
-            borderRadius: 5,
-            background: "#303B4A",
+            width: 104,
+            height: 104,
+            borderRadius: 52,
+            background: "#6fe7b8",
+            border: "20px solid #ffffff",
           }}
         />
-        <div style={{ width: 68, height: 68, borderRadius: 34, background: "#82AAFF" }} />
       </div>
     ),
     size,

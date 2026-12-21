@@ -6,6 +6,8 @@
       "url": [
         "http://localhost:3000/",
         "http://localhost:3000/cv",
+        "http://localhost:3000/proof",
+        "http://localhost:3000/writing/costdna-label-leakage",
         "http://localhost:3000/writing/fifteen-green-runs"
       ],
       "numberOfRuns": 1,

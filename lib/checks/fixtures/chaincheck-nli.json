@@ -1,0 +1,134 @@
+{
+  "source": "chaincheck/methods/nli.py check_nli(), run locally with no API calls",
+  "commit": "2054ee1",
+  "model": "cross-encoder/nli-deberta-v3-base",
+  "recordedAt": "2026-12-21",
+  "scoring": "score = sum(confidence of unsupported or contradicted claims) / number of claims, from _score_from_claims() in chaincheck/methods/nli.py. A claim labelled unknown is not counted as a failure.",
+  "detect": [
+    {
+      "id": "one-wrong",
+      "label": "one wrong claim",
+      "context": "The Eiffel Tower was built between 1887 and 1889 as the centerpiece of the 1889 World's Fair in Paris. It was designed and built by Gustave Eiffel's engineering company.",
+      "score": 0.3332,
+      "claims": [
+        {
+          "claim": "The Eiffel Tower was finished in 1889.",
+          "label": "supported",
+          "confidence": 0.9887
+        },
+        {
+          "claim": "Gustave Eiffel's company built the Eiffel Tower.",
+          "label": "supported",
+          "confidence": 0.9976
+        },
+        {
+          "claim": "The Eiffel Tower was built for the 1900 World's Fair.",
+          "label": "contradicted",
+          "confidence": 0.9997
+        }
+      ]
+    },
+    {
+      "id": "all-supported",
+      "label": "all supported",
+      "context": "The Eiffel Tower was built between 1887 and 1889 as the centerpiece of the 1889 World's Fair in Paris. It was designed and built by Gustave Eiffel's engineering company.",
+      "score": 0.0,
+      "claims": [
+        {
+          "claim": "The Eiffel Tower was built for the 1889 World's Fair.",
+          "label": "supported",
+          "confidence": 0.9959
+        },
+        {
+          "claim": "Construction of the Eiffel Tower began in 1887.",
+          "label": "supported",
+          "confidence": 0.9917
+        },
+        {
+          "claim": "Gustave Eiffel's company built the Eiffel Tower.",
+          "label": "supported",
+          "confidence": 0.9976
+        }
+      ]
+    },
+    {
+      "id": "missed",
+      "label": "one it misses",
+      "context": "Changes in this PR:\n\napp/v2/predict.py\n- result = model.run(req)\n+ result = await model.run(req)\n+ log.info(\"predicted\", req_id=req.id)\n+ return result",
+      "score": 0.0,
+      "claims": [
+        {
+          "claim": "This PR adds rate limiting to /v2/predict.",
+          "label": "unknown",
+          "confidence": 0.9956
+        },
+        {
+          "claim": "This PR adds logging to /v2/predict.",
+          "label": "supported",
+          "confidence": 0.8748
+        }
+      ]
+    }
+  ],
+  "gate": [
+    {
+      "id": "pr-all-wrong",
+      "label": "every claim wrong",
+      "context": "Changes in this PR:\n\nCargo.toml\n- tokio = \"1.39\"\n+ tokio = \"1.40\"\nCargo.lock (regenerated)",
+      "score": 0.9919,
+      "claims": [
+        {
+          "claim": "This PR removes the tokio dependency.",
+          "label": "contradicted",
+          "confidence": 0.984
+        },
+        {
+          "claim": "This PR downgrades tokio to 1.30.",
+          "label": "contradicted",
+          "confidence": 0.9999
+        }
+      ]
+    },
+    {
+      "id": "pr-one-wrong",
+      "label": "one of three wrong",
+      "context": "Changes in this PR:\n\nCargo.toml\n- tokio = \"1.39\"\n+ tokio = \"1.40\"\nCargo.lock (regenerated)",
+      "score": 0.328,
+      "claims": [
+        {
+          "claim": "This PR bumps tokio from 1.39 to 1.40.",
+          "label": "supported",
+          "confidence": 0.9908
+        },
+        {
+          "claim": "This PR updates Cargo.toml.",
+          "label": "supported",
+          "confidence": 0.9914
+        },
+        {
+          "claim": "This PR removes the tokio dependency.",
+          "label": "contradicted",
+          "confidence": 0.984
+        }
+      ]
+    },
+    {
+      "id": "pr-all-right",
+      "label": "every claim right",
+      "context": "Changes in this PR:\n\nCargo.toml\n- tokio = \"1.39\"\n+ tokio = \"1.40\"\nCargo.lock (regenerated)",
+      "score": 0.0,
+      "claims": [
+        {
+          "claim": "This PR bumps tokio from 1.39 to 1.40.",
+          "label": "supported",
+          "confidence": 0.9908
+        },
+        {
+          "claim": "This PR updates Cargo.toml.",
+          "label": "supported",
+          "confidence": 0.9914
+        }
+      ]
+    }
+  ]
+}
