@@ -434,6 +434,19 @@ body {
   }
 }
 
+/* the project table on the smallest phones (components/Receipts.tsx) */
+@media (max-width: 374px) {
+  .receipts-panel {
+    padding-inline: 1rem;
+  }
+  .receipts-panel table {
+    font-size: 0.875rem;
+  }
+  .receipts-panel :is(th, td):not(:last-child) {
+    padding-right: 0.5rem;
+  }
+}
+
 /* -- nav (components/SiteNav.tsx) -------------------------------------------- */
 
 .site-nav {
@@ -536,8 +549,13 @@ body {
 .section-title {
   font-size: clamp(2.75rem, 9vw, 8rem);
 }
+@media (max-width: 374px) {
+  .section-title {
+    font-size: 11.75vw;
+  }
+}
 .mail-link {
-  font-size: clamp(1.375rem, 5.6vw, 5rem);
+  font-size: clamp(1.0625rem, 5.6vw, 5rem);
   text-decoration: underline;
   text-decoration-thickness: 0.06em;
   text-underline-offset: 0.14em;

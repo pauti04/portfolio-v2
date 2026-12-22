@@ -36,7 +36,7 @@ export default function Receipts() {
         </p>
       </div>
 
-      <div className="warm-panel px-5 py-3 sm:px-8 sm:py-5">
+      <div className="receipts-panel warm-panel px-5 py-3 sm:px-8 sm:py-5">
         <table className="meta w-full border-collapse text-left text-[0.9375rem]">
           <thead>
             <tr className="text-[0.875rem] text-muted">
