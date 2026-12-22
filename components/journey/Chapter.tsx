@@ -29,7 +29,7 @@ export default function Chapter({
         <p className="meta text-ink-soft">
           {chapter.dates}, {chapter.marker}
         </p>
-        <h2 id={titleId} className="city-type mt-3 text-[clamp(3rem,12vw,6rem)] lg:text-[clamp(5.5rem,8.2vw,8rem)]">
+        <h2 id={titleId} className="city-type mt-3 text-[clamp(2.5rem,12.8vw,6rem)] lg:text-[clamp(5.5rem,8.2vw,8rem)]">
           {chapter.city}
         </h2>
         <p className="mt-5 max-w-[42ch] text-xl leading-snug text-ink">

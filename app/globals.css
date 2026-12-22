@@ -478,13 +478,20 @@ body {
     padding-inline: 1rem;
   }
 }
-/* the smallest phones */
-@media (max-width: 359px) {
+/* small phones, with room to spare: some systems set the same words wider */
+@media (max-width: 429px) {
   .nav-link {
-    padding-inline: 0.4rem;
+    padding-inline: 0.45rem;
+  }
+}
+@media (max-width: 374px) {
+  .nav-link {
+    padding-inline: 0.3rem;
+    font-size: 0.9375rem;
   }
   .nav-cta {
-    padding-inline: 0.8em;
+    padding-inline: 0.75em;
+    font-size: 0.9375rem;
   }
 }
 @media (hover: hover) {

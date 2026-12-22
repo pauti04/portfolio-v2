@@ -358,12 +358,15 @@ test("a post opens from the homepage list and the nav brings you back", async ({
 
 test("nothing runs off the side at in-between widths", async ({ page }) => {
   await page.goto("/");
-  for (const width of [320, 640, 767, 768, 900, 975, 1023, 1024]) {
+  // 305 is a 320px window with a scrollbar in it, which is as narrow as it gets
+  for (const width of [305, 320, 340, 360, 375, 390, 400, 414, 640, 767, 768, 900, 975, 1023, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     const [page_, nav] = await page.evaluate(() => {
       const bar = document.querySelector(".site-nav")!;
       const doc = document.documentElement;
-      return [doc.scrollWidth - doc.clientWidth, bar.scrollWidth - bar.clientWidth];
+      const button = bar.querySelector(".nav-cta")!.getBoundingClientRect();
+      const past = Math.max(0, Math.ceil(button.right - bar.getBoundingClientRect().right));
+      return [doc.scrollWidth - doc.clientWidth, bar.scrollWidth - bar.clientWidth + past];
     });
     expect([width, page_, nav]).toEqual([width, 0, 0]);
   }

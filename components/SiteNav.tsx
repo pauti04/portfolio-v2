@@ -69,7 +69,7 @@ export default function SiteNav() {
             </ul>
 
             <a href={`mailto:${CONTACT.email}`} className="btn nav-cta">
-              Email me
+              Email<span className="max-[374px]:hidden">&nbsp;me</span>
             </a>
           </nav>
         </div>
