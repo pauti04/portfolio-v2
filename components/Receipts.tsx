@@ -9,12 +9,13 @@ import type { CSSProperties } from "react";
 import { claimBySlug, type CheckSlug } from "@/lib/claims";
 import { projectAccent } from "@/lib/projectColors";
 import receipts from "@/lib/receipts.json";
+import { dayOf } from "@/lib/dates";
 
 const rows = [...receipts.repos].sort((a, b) =>
   b.lastCommit.date.localeCompare(a.lastCommit.date),
 );
 const total = rows.reduce((sum, r) => sum + r.commits, 0);
-const fetchedOn = receipts.fetchedAt.slice(0, 10);
+const fetchedOn = dayOf(receipts.fetchedAt);
 
 export default function Receipts() {
   return (

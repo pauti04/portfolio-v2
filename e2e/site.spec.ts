@@ -209,13 +209,90 @@ test.describe("routes", () => {
 });
 
 test.describe("the homepage extras", () => {
-  test("Now strip and receipts table are in the static markup, with dates", async ({ page }) => {
+  test("experience comes before the projects, and the receipts are dated", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("section[aria-labelledby='now-title'] time").first()).toHaveText(
-      /^\d{4}-\d\d-\d\d$/,
-    );
+    const experience = page.locator("section[aria-labelledby='experience-title']");
+    for (const text of ["T-Infosystem", "CharmLab", "AV Technician", "B.S. in Computer Science", "64 to 87%"]) {
+      await expect(experience).toContainText(text);
+    }
+    expect(
+      await experience.evaluate((e) =>
+        Boolean(e.compareDocumentPosition(document.getElementById("work")!) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ),
+    ).toBe(true);
     await expect(page.locator("#receipts tbody tr")).toHaveCount(8);
     await expect(page.locator("#receipts time")).toHaveText(/^\d{4}-\d\d-\d\d$/);
+  });
+
+  test("the copy button copies the address and says so", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/");
+    const arrival = page.locator("#arrival");
+    await arrival.getByRole("button", { name: "Copy the address" }).click();
+    await expect(arrival.getByRole("status")).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("parth.auti@gmail.com");
+  });
+
+  test("on a phone a demo opens when asked, and is never cut off elsewhere", async ({ page, browser }) => {
+    const clipped = (p: import("@playwright/test").Page, id: string) =>
+      p.locator(`#stop-${id} .demo-body`).evaluate((e) => e.scrollHeight - e.clientHeight > 8);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    expect(await clipped(page, "dispatch")).toBe(true);
+    await page.locator("#stop-dispatch").getByRole("button", { name: "Show the whole demo" }).click();
+    expect(await clipped(page, "dispatch")).toBe(false);
+    // Run it opens the rest too, and leaves the other demos alone
+    await page.locator("#stop-rasoibot").getByRole("button", { name: /^Run the RasoiBot/ }).click();
+    expect(await clipped(page, "rasoibot")).toBe(false);
+    expect(await clipped(page, "bourse")).toBe(true);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(await clipped(page, "bourse")).toBe(false);
+
+    const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+    const noScript = await plain.newPage();
+    await noScript.goto("/");
+    expect(await clipped(noScript, "bourse")).toBe(false);
+    await plain.close();
+  });
+
+  test("the NetPulse panel says its first rows are a recording", async ({ page }) => {
+    await page.goto("/");
+    const demo = page.locator("#stop-netpulse");
+    await expect(demo).toContainText(/Six announcements, recorded \d{4}-\d\d-\d\d/);
+    await expect(demo.locator(".bgp-row")).toHaveCount(6);
+  });
+});
+
+test.describe("sharing", () => {
+  const meta = (page: import("@playwright/test").Page, name: string) =>
+    page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute("content");
+
+  test("every post is shared under its own title, with its own picture", async ({ page, request }) => {
+    await page.goto("/writing");
+    const posts = await page.locator(".post-row a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
+    expect(posts.length).toBeGreaterThanOrEqual(5);
+    for (const href of posts) {
+      await page.goto(href);
+      const title = await page.getByRole("heading", { level: 1 }).innerText();
+      expect(await meta(page, "og:title")).toBe(title);
+      expect(await meta(page, "twitter:title")).toBe(title);
+      const image = new URL((await meta(page, "og:image"))!);
+      expect(image.pathname).toBe(`${href.replace(/\/$/, "")}/opengraph-image.png`);
+      const res = await request.get(image.pathname);
+      expect(res.status()).toBe(200);
+      expect(res.headers()["content-type"]).toBe("image/png");
+    }
+  });
+
+  test("the feed lists every post, and the homepage names its person", async ({ page, request }) => {
+    const feed = await (await request.get("/feed.xml")).text();
+    expect(feed.match(/<item>/g)!.length).toBeGreaterThanOrEqual(5);
+    await page.goto("/");
+    const person = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+    expect(person["@type"]).toBe("Person");
+    expect(person.name).toBe("Parth Auti");
   });
 });
 
@@ -281,7 +358,7 @@ test("a post opens from the homepage list and the nav brings you back", async ({
 
 test("nothing runs off the side at in-between widths", async ({ page }) => {
   await page.goto("/");
-  for (const width of [640, 767, 768, 900, 975, 1023, 1024]) {
+  for (const width of [320, 640, 767, 768, 900, 975, 1023, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     const [page_, nav] = await page.evaluate(() => {
       const bar = document.querySelector(".site-nav")!;
@@ -289,6 +366,24 @@ test("nothing runs off the side at in-between widths", async ({ page }) => {
       return [doc.scrollWidth - doc.clientWidth, bar.scrollWidth - bar.clientWidth];
     });
     expect([width, page_, nav]).toEqual([width, 0, 0]);
+  }
+});
+
+test("a project's name never runs into the picture beside it", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [900, 1024, 1100, 1200, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const clashes = await page.evaluate(() =>
+      [...document.querySelectorAll(".plate-head")].flatMap((head) => {
+        const name = document.createRange();
+        name.selectNodeContents(head.querySelector(".plate-name")!);
+        const a = name.getBoundingClientRect();
+        const b = head.querySelector(".plate-picture")!.getBoundingClientRect();
+        const apart = a.right <= b.left || a.bottom <= b.top;
+        return apart ? [] : [head.querySelector(".plate-name")!.textContent];
+      }),
+    );
+    expect([width, clashes]).toEqual([width, []]);
   }
 });
 

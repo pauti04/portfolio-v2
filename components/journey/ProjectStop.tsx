@@ -12,13 +12,15 @@
 // ----------------------------------------------------------------------------
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import CheckLog from "@/components/CheckLog";
 import { RUN_CONTROL_CLASS, useChecks } from "@/components/RunAllProvider";
 import { WRITING, claimBySlug, type CheckSlug } from "@/lib/claims";
-import { headlineEvidence, taglineFor } from "@/lib/journey";
+import { headlineEvidence } from "@/lib/journey";
 import { projectAccent } from "@/lib/projectColors";
+import DemoFold from "./DemoFold";
 import { enterStyle, useEnterRef } from "./Enter";
+import { pictureFor } from "./PlatePicture";
 
 /** verification.json seeds these, so the label is honest before anyone clicks. */
 function provenanceOf(mode: "live" | "recorded" | "build" | undefined) {
@@ -60,7 +62,9 @@ export default function ProjectStop({
   const { states, runCheck } = useChecks();
   const state = states[slug];
   const ref = useEnterRef<HTMLElement>();
+  const [open, setOpen] = useState(false);
 
+  const picture = wide ? pictureFor(slug) : null;
   const flagship = claim.size === "xl";
   const evidence = headlineEvidence(slug, companion ? 2 : 3);
   const provenance = provenanceOf(state.result?.mode);
@@ -94,15 +98,22 @@ export default function ProjectStop({
     >
       <div className="on-plate plate">
         <div className="plate-stick">
-          {companion && <p className="mb-3 font-bold">Same core, as a GitHub Action</p>}
-          <h3 id={headingId} className="city-type plate-name">
-            {claim.name}
-          </h3>
-          <p
-            className={`mt-5 max-w-[46ch] leading-snug text-ink ${wide ? "text-xl sm:text-2xl" : "text-lg"}`}
-          >
-            {taglineFor(slug)}
-          </p>
+          <div className={picture ? "plate-head" : undefined}>
+            <div className="min-w-0">
+              {companion && <p className="mb-3 font-bold">Same core, as a GitHub Action</p>}
+              <h3 id={headingId} className="city-type plate-name">
+                {claim.name}
+              </h3>
+              <p
+                className={`mt-5 max-w-[46ch] leading-snug text-pretty text-ink ${
+                  wide ? "text-xl sm:text-2xl" : "text-lg sm:text-xl"
+                }`}
+              >
+                {claim.plain}
+              </p>
+            </div>
+            {picture}
+          </div>
 
           <dl className="plate-numbers">
             {evidence.map((row) => (
@@ -120,8 +131,13 @@ export default function ProjectStop({
             <span className="font-bold text-ink">Limits.</span> {claim.limits}
           </p>
           <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a className="btn" href={claim.source}>
-              Code on GitHub
+            {claim.live && (
+              <a className="btn" href={claim.live.href}>
+                {claim.live.label}
+              </a>
+            )}
+            <a className={claim.live ? "btn-quiet" : "btn"} href={claim.source}>
+              {claim.live ? "Code" : "Code on GitHub"}
             </a>
             {post && !companion && (
               <Link className="quiet-link font-medium" href={post.href}>
@@ -132,6 +148,9 @@ export default function ProjectStop({
               Where the numbers come from
             </Link>
           </p>
+          {claim.live?.slow && (
+            <p className="mt-4 text-[0.9375rem] leading-snug text-ink-soft">{claim.live.slow}</p>
+          )}
         </div>
       </div>
 
@@ -144,14 +163,18 @@ export default function ProjectStop({
             >
               {STATUS[state.status]}
             </span>
-            <span className="provenance" data-mode={provenance.key}>
+            {/* where the last result came from; a run in progress has none yet */}
+            <span className={`provenance ${running ? "invisible" : ""}`} data-mode={provenance.key}>
               {provenance.label}
             </span>
           </p>
           <button
             type="button"
             className={RUN_CONTROL_CLASS}
-            onClick={() => runCheck(slug)}
+            onClick={() => {
+              setOpen(true);
+              runCheck(slug);
+            }}
             disabled={running}
             aria-label={`Run the ${claim.name} check, currently ${statusLabel}`}
           >
@@ -163,14 +186,9 @@ export default function ProjectStop({
           {claim.figure.caption}
         </p>
 
-        <div
-          className="overflow-x-auto border-t border-rule-soft"
-          tabIndex={0}
-          role="region"
-          aria-label={`${claim.name} demo`}
-        >
+        <DemoFold name={claim.name} open={open} onOpen={() => setOpen(true)}>
           {children}
-        </div>
+        </DemoFold>
 
         <CheckLog logs={state.logs} />
 

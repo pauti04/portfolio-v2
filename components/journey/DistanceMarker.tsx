@@ -132,7 +132,7 @@ export default function DistanceMarker({ leg }: { leg: Leg }) {
       ref={ref}
       id={`leg-${leg.id}`}
       className={`on-rail on-rail-marker ${
-        major ? "py-24 sm:py-32" : "py-16 sm:py-20"
+        major ? "py-12 sm:py-32" : "py-8 sm:py-20"
       }`}
       style={{ "--node-top": "0.1rem" } as CSSProperties}
     >

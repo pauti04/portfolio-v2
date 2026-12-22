@@ -5,20 +5,18 @@
 // app/cv/resume.ts.
 // ----------------------------------------------------------------------------
 
-import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-
 import PageFooter from "@/components/PageFooter";
 import PageTransition from "@/components/PageTransition";
+import { pageMetadata } from "@/lib/metadata";
 import { CLAIMS, CONTACT, type ProofKind } from "@/lib/claims";
 import { projectAccent } from "@/lib/projectColors";
 import verification from "@/lib/verification.json";
 
-export const metadata: Metadata = {
-  title: "Where the numbers come from",
-  description:
-    "Every project number on this site with a link to the file, benchmark or README it comes from, and a plain note on the ones that can't be checked from outside.",
-};
+export const metadata = pageMetadata(
+  "Where the numbers come from",
+  "Every project number on this site with a link to the file, benchmark or README it comes from, and a plain note on the ones that can't be checked from outside.",
+);
 
 const KINDS: Record<ProofKind, { label: string; means: string }> = {
   measured: {

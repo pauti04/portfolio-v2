@@ -2,16 +2,13 @@
 // judge_eval_results.json and cascade_analysis.json in the chaincheck repo.
 // The counts (165 wrong, 1 escalated, 81 fixable) are computed from the first two.
 
-import type { Metadata } from "next";
-
 import Post, { A, BarFigure, C, CodeFigure, DataTable, H2, K, N, P } from "@/components/writing/Post";
-import { WRITING } from "@/lib/claims";
+import { postMetadata } from "@/lib/metadata";
 
 const SLUG = "chaincheck-nli-prefilter";
-const entry = WRITING.find((w) => w.slug === SLUG)!;
 const REPO = "https://github.com/pauti04/chaincheck";
 
-export const metadata: Metadata = { title: entry.title, description: entry.summary };
+export const metadata = postMetadata(SLUG);
 
 export default function Page() {
   return (

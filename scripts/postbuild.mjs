@@ -1,8 +1,8 @@
 // ----------------------------------------------------------------------------
-// postbuild: give the social image a file extension.
+// postbuild: give the social images a file extension.
 //
-// next/og emits app/opengraph-image.tsx as an EXTENSIONLESS file in out/
-// (out/opengraph-image). GitHub Pages serves extensionless files as
+// next/og emits every opengraph-image.tsx as an EXTENSIONLESS file in out/
+// (out/opengraph-image, and one beside each post). GitHub Pages serves extensionless files as
 // application/octet-stream, and Facebook/LinkedIn's scrapers refuse an
 // og:image whose Content-Type is not image/*. So: copy it to
 // opengraph-image.png and point every og:image / twitter:image at the .png.
@@ -27,7 +27,19 @@ if (!existsSync(OUT) || !existsSync(src) || !statSync(src).isFile()) {
   process.exit(0);
 }
 
-copyFileSync(src, `${src}.png`);
+function* socialImages(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) yield* socialImages(p);
+    else if (entry.name === NAME) yield p;
+  }
+}
+
+let images = 0;
+for (const file of socialImages(OUT)) {
+  copyFileSync(file, `${file}.png`);
+  images += 1;
+}
 
 // Rewrite ".../opengraph-image" and ".../opengraph-image?<hash>" → ".png" in
 // every emitted HTML file, but never touch a URL that already ends in .png.
@@ -70,4 +82,4 @@ for (const icon of ICONS) {
   console.log(`postbuild: ${icon} → ${icon}.png`);
 }
 
-console.log(`postbuild: ${NAME} → ${NAME}.png · ${rewrites} url(s) rewritten in ${touched} html file(s)`);
+console.log(`postbuild: ${images} × ${NAME} → ${NAME}.png · ${rewrites} url(s) rewritten in ${touched} html file(s)`);

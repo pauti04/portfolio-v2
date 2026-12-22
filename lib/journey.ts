@@ -13,7 +13,7 @@
 // ----------------------------------------------------------------------------
 
 import { CHECK_SLUGS, claimBySlug, type CheckSlug, type EvidenceRow } from "@/lib/claims";
-import { AWARDS, EDUCATION, EXPERIENCE, PROJECTS } from "@/app/cv/resume";
+import { AWARDS, EDUCATION, EXPERIENCE } from "@/app/cv/resume";
 
 // ---------------------------------------------------------------------------
 // Dates
@@ -275,12 +275,6 @@ export const chapterById = (id: string): Chapter => CHAPTERS.find((c) => c.id ==
 // ---------------------------------------------------------------------------
 // Project facts — thin readers over lib/claims.ts / resume.ts. No duplication.
 // ---------------------------------------------------------------------------
-
-/** One line on what the thing is. Prefers the CV tagline, falls back to the claim. */
-export function taglineFor(slug: CheckSlug): string {
-  const claim = claimBySlug(slug);
-  return PROJECTS.find((p) => p.name === claim.name)?.tagline ?? claim.claim;
-}
 
 /** The headline numbers for a stop — the top rows of the audited evidence table. */
 export function headlineEvidence(slug: CheckSlug, count = 3): EvidenceRow[] {

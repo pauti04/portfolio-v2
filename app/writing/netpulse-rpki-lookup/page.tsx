@@ -1,16 +1,13 @@
 // Working notes · NetPulse. Source of truth: src/netpulse/detectors/rpki.py,
 // commit c4f9d0b, and the Performance section of BENCHMARK.md.
 
-import type { Metadata } from "next";
-
 import Post, { A, BarFigure, C, CodeFigure, H2, K, N, P } from "@/components/writing/Post";
-import { WRITING } from "@/lib/claims";
+import { postMetadata } from "@/lib/metadata";
 
 const SLUG = "netpulse-rpki-lookup";
-const entry = WRITING.find((w) => w.slug === SLUG)!;
 const REPO = "https://github.com/pauti04/netpulse";
 
-export const metadata: Metadata = { title: entry.title, description: entry.summary };
+export const metadata = postMetadata(SLUG);
 
 export default function Page() {
   return (

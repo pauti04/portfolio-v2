@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-21T23:46:17.853Z",
+  "builtAt": "2026-12-22T03:57:10.907Z",
   "results": {
     "reflight": {
       "pass": true,
@@ -76,7 +76,7 @@
       "metrics": [
         {
           "label": "ops/sec",
-          "value": "2.22M"
+          "value": "2.27M"
         },
         {
           "label": "orders",
@@ -91,7 +91,7 @@
           "value": "hold"
         }
       ],
-      "summary": "50k orders matched at 2.22M ops/sec on the build machine; book stayed sorted and uncrossed."
+      "summary": "50k orders matched at 2.27M ops/sec on the build machine; book stayed sorted and uncrossed."
     },
     "netpulse": {
       "pass": true,

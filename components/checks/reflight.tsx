@@ -12,6 +12,7 @@
 
 import { useMemo } from "react";
 import type { CheckResult, CheckRunner } from "@/lib/checks/types";
+import { dayOf } from "@/lib/dates";
 import recording from "@/lib/checks/fixtures/reflight-refund-01.json";
 import verification from "@/lib/verification.json";
 import Reveal from "@/components/motion/Reveal";
@@ -116,7 +117,7 @@ export const run: CheckRunner = async ({ lite, signal, onLog }) => {
 
   await pause(360);
   log(
-    `replaying this build's verification run (lib/verification.json · ${build.builtAt.slice(0, 10)})`,
+    `replaying this build's verification run (lib/verification.json · ${dayOf(build.builtAt)})`,
     "muted",
   );
 
@@ -298,7 +299,7 @@ export default function ReflightCheck() {
               this site&apos;s own build-verification run
             </span>
             <span className="mono text-[0.75rem] text-muted">
-              recorded {build.builtAt.slice(0, 10)}, re-run in this tab
+              recorded {dayOf(build.builtAt)}, re-run in this tab
             </span>
           </div>
         </Reveal>

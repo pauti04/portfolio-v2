@@ -36,6 +36,8 @@ export type ProjectRow = {
   year: string;
   repo: string;
   demo?: string;
+  /** what the link says, when it isn't a running app */
+  demoLabel?: string;
 };
 
 export const CONTACT = {
@@ -147,7 +149,8 @@ export const PROJECTS: ProjectRow[] = [
     stack: "Python · FastAPI · PyTorch · HuggingFace · OpenAI/Anthropic",
     year: "2026",
     repo: "https://github.com/pauti04/chaincheck",
-    demo: "https://chaincheck-71mh.onrender.com",
+    demo: "https://pypi.org/project/chaincheck/",
+    demoLabel: "PyPI",
   },
   {
     name: "CostDNA",
@@ -167,7 +170,7 @@ export const PROJECTS: ProjectRow[] = [
     stack: "Rust · tokio · Miri · lock-free MPSC/SPSC · CRC32C WAL",
     year: "2026",
     repo: "https://github.com/pauti04/bourse",
-    demo: "https://pauti04.github.io/bourse/",
+    demo: "https://pauti.dev/#stop-bourse",
   },
   {
     name: "NetPulse",

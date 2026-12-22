@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
-// The homepage: who, the eight projects with their demos, the posts, the road
-// from Pune to Charlotte, and how to get in touch.
+// The homepage: who, where I've worked, the eight projects with their demos, the
+// posts, the road from Pune to Charlotte, and how to get in touch.
 //
 // Every fact comes from lib/journey.ts (which reads app/cv/resume.ts),
 // lib/claims.ts or lib/verification.json.
@@ -10,7 +10,8 @@ import Link from "next/link";
 import type { ComponentType } from "react";
 
 import Colophon from "@/components/Colophon";
-import NowStrip from "@/components/NowStrip";
+import CopyEmail from "@/components/CopyEmail";
+import Experience from "@/components/Experience";
 import PageTransition from "@/components/PageTransition";
 import PostList from "@/components/writing/PostList";
 import ProjectIndex from "@/components/ProjectIndex";
@@ -79,14 +80,11 @@ function Opening() {
             <a className="quiet-link" href={CONTACT.github}>
               github.com/pauti04
             </a>
+            <a className="quiet-link" href={`https://${CV_CONTACT.linkedin}`}>
+              LinkedIn
+            </a>
             <Link className="quiet-link" href="/cv">
               CV
-            </Link>
-            <Link className="quiet-link" href="/writing">
-              Writing
-            </Link>
-            <Link className="quiet-link" href="/proof">
-              Proof
             </Link>
           </nav>
         </div>
@@ -213,10 +211,14 @@ function Arrival() {
               {CONTACT.email}
             </a>
           </p>
+          <CopyEmail email={CONTACT.email} />
           <p className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-lg text-ink">
             <span>{CV_CONTACT.location}</span>
             <a className="quiet-link" href={CONTACT.github}>
               github.com/pauti04
+            </a>
+            <a className="quiet-link" href={`https://${CV_CONTACT.linkedin}`}>
+              LinkedIn
             </a>
             <Link className="quiet-link" href="/cv">
               Full CV
@@ -253,13 +255,30 @@ function Arrival() {
   );
 }
 
+// For search engines: who this site is about, and the profiles that are the same person.
+const PERSON = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: CONTACT.name,
+  url: "https://pauti.dev/",
+  jobTitle: "Software engineer",
+  email: `mailto:${CONTACT.email}`,
+  alumniOf: { "@type": "CollegeOrUniversity", name: "University of North Carolina at Charlotte" },
+  knowsAbout: ["AI agent reliability", "LLM evaluation", "Applied machine learning", "Low-latency systems"],
+  sameAs: [CONTACT.github, `https://www.${CV_CONTACT.linkedin}`],
+};
+
 export default function Home() {
   return (
     <RunAllProvider>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON).replace(/</g, "\\u003c") }}
+      />
       <PageTransition>
         <main>
           <Opening />
-          <NowStrip />
+          <Experience />
           <Work />
           <Writing />
           <Journey />

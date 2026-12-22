@@ -23,7 +23,7 @@ export default function Chapter({
     <section
       id={`chapter-${chapter.id}`}
       aria-labelledby={titleId}
-      className="scroll-mt-24 py-16 sm:py-20"
+      className="scroll-mt-24 py-10 sm:py-20"
     >
       <Enter className="on-rail on-rail-city" style={{ "--node-top": "0.35em" }}>
         <p className="meta text-ink-soft">
@@ -37,7 +37,7 @@ export default function Chapter({
         </p>
       </Enter>
 
-      <ul className="mt-12 grid max-w-[44rem] gap-y-9 sm:mt-14">
+      <ul className="mt-9 grid max-w-[44rem] gap-y-6 sm:mt-14 sm:gap-y-9">
         {chapter.milestones.map((m, i) => (
           <Milestone key={m.id} item={m} delay={Math.min(i, 3) * 0.06} />
         ))}

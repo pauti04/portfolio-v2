@@ -7,6 +7,7 @@
 // ----------------------------------------------------------------------------
 
 import { useChecks } from "@/components/RunAllProvider";
+import { dayOf } from "@/lib/dates";
 
 export default function StatusStrip({ className = "" }: { className?: string }) {
   const { builtAt, passCount, total, runningAll } = useChecks();
@@ -17,7 +18,7 @@ export default function StatusStrip({ className = "" }: { className?: string }) 
       <span className={`status-icon status-${state}`}>
         {passCount} of {total} demos passing
       </span>
-      , checked <time dateTime={builtAt}>{builtAt.slice(0, 10)}</time>
+      , checked <time dateTime={builtAt}>{dayOf(builtAt)}</time>
     </p>
   );
 }

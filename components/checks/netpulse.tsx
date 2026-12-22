@@ -8,6 +8,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { CheckResult, CheckRunner, LogLine } from "@/lib/checks/types";
+import { dayOf } from "@/lib/dates";
 import session from "@/lib/checks/fixtures/netpulse-ris-session.json";
 
 /* ------------------------------------------------------- recorded session */
@@ -16,20 +17,40 @@ import session from "@/lib/checks/fixtures/netpulse-ris-session.json";
 // feed is unreachable, and always labeled as a recording.
 const RECORDED: { dt: number; prefix: string; path: number[] }[] = session.messages;
 const RECORDED_SPAN_MS = session.spanMs;
-const RECORDED_ON = session.recordedAt.slice(0, 10);
+const RECORDED_ON = dayOf(session.recordedAt);
 
 /* ------------------------------------------------------------------- store */
 
-type SeenMsg = { prefix: string; origin: number; hops: number };
+type SeenMsg = { prefix: string; path: number[] };
 type NetView = {
   mode: "idle" | "live" | "recorded";
-  perSec: number[];
+  /** the feed is open and counting right now */
+  listening: boolean;
+  /** announcements in each slice of the window, oldest first */
+  slices: number[];
+  sliceMs: number;
   recent: SeenMsg[];
   count: number;
   windowSec: number;
 };
 
-const IDLE_VIEW: NetView = { mode: "idle", perSec: [], recent: [], count: 0, windowSec: 0 };
+/** Networks often repeat themselves in a path to look further away; count each once. */
+const withoutRepeats = (path: number[]) => path.filter((x, i) => i === 0 || x !== path[i - 1]);
+
+const SHOWN = 6;
+const LIVE_SLICE_MS = 250;
+const RECORDED_SLICE_MS = 1000;
+
+const IDLE_VIEW: NetView = {
+  mode: "idle",
+  listening: false,
+  slices: [],
+  sliceMs: LIVE_SLICE_MS,
+  // the panel starts with the recording, and says so
+  recent: RECORDED.slice(0, SHOWN).map((m) => ({ prefix: m.prefix, path: withoutRepeats(m.path) })),
+  count: 0,
+  windowSec: 0,
+};
 
 let viewState: NetView = IDLE_VIEW;
 const viewSubs = new Set<() => void>();
@@ -64,11 +85,12 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
     let settled = false;
     let opened = false;
     let openedAt = 0;
+    let finished = false;
 
     let count = 0;
     let hopsTotal = 0;
     const origins = new Set<number>();
-    const perSec: number[] = [];
+    const slices: number[] = [];
     const recent: SeenMsg[] = [];
 
     const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -121,7 +143,9 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
     const publish = (mode: NetView["mode"], windowSec: number) =>
       setView({
         mode,
-        perSec: [...perSec],
+        listening: mode === "live" && !finished,
+        slices: [...slices],
+        sliceMs: mode === "live" ? LIVE_SLICE_MS : RECORDED_SLICE_MS,
         recent: [...recent],
         count,
         windowSec,
@@ -136,7 +160,7 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
       count = 0;
       hopsTotal = 0;
       origins.clear();
-      perSec.length = 0;
+      slices.length = 0;
       recent.length = 0;
       const stepMs = lite ? 0 : 70;
       for (const msg of RECORDED) {
@@ -148,15 +172,11 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
         count++;
         hopsTotal += msg.path.length;
         origins.add(msg.path[msg.path.length - 1]);
-        const sec = Math.floor(msg.dt / 1000);
-        while (perSec.length <= sec) perSec.push(0);
-        perSec[sec]++;
-        recent.unshift({
-          prefix: msg.prefix,
-          origin: msg.path[msg.path.length - 1],
-          hops: msg.path.length,
-        });
-        if (recent.length > 6) recent.length = 6;
+        const slice = Math.floor(msg.dt / RECORDED_SLICE_MS);
+        while (slices.length <= slice) slices.push(0);
+        slices[slice]++;
+        recent.unshift({ prefix: msg.prefix, path: withoutRepeats(msg.path) });
+        if (recent.length > SHOWN) recent.length = SHOWN;
       }
       const spanSec = RECORDED_SPAN_MS / 1000;
       publish("recorded", spanSec);
@@ -183,6 +203,7 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
 
     const finishLive = () => {
       if (settled) return;
+      finished = true;
       const elapsedMs = Math.max(1, performance.now() - openedAt);
       if (count === 0) {
         void runRecorded(
@@ -259,10 +280,17 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
         if (settled || !opened) return;
         const s = (performance.now() - openedAt) / 1000;
         log(`t+${s.toFixed(1)} s · ${fmtInt(count)} messages`, "muted");
-        publish("live", s);
         later(heartbeat, 1500);
       };
       later(heartbeat, 1500);
+      // the panel keeps up with the feed; with reduced motion it changes once a second
+      const every = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1000 : LIVE_SLICE_MS;
+      const redraw = () => {
+        if (settled || !opened) return;
+        publish("live", (performance.now() - openedAt) / 1000);
+        later(redraw, every);
+      };
+      later(redraw, every);
       later(finishLive, windowMs);
     };
 
@@ -278,18 +306,18 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
         const rawPath = ((d.path ?? []) as (number | number[])[]).map((p) =>
           Array.isArray(p) ? p[0] : p,
         );
-        const path = rawPath.filter((x, i) => i === 0 || x !== rawPath[i - 1]);
+        const path = withoutRepeats(rawPath);
         const prefix = (anns[0]?.prefixes?.[0] as string) ?? "—";
         const origin = path[path.length - 1] ?? 0;
 
         count++;
         hopsTotal += path.length;
         if (origin) origins.add(origin);
-        const sec = Math.floor((performance.now() - openedAt) / 1000);
-        while (perSec.length <= sec) perSec.push(0);
-        perSec[sec]++;
-        recent.unshift({ prefix, origin, hops: path.length });
-        if (recent.length > 6) recent.length = 6;
+        const slice = Math.floor((performance.now() - openedAt) / LIVE_SLICE_MS);
+        while (slices.length <= slice) slices.push(0);
+        slices[slice]++;
+        recent.unshift({ prefix, path });
+        if (recent.length > SHOWN) recent.length = SHOWN;
       } catch {
         /* malformed frame — ignore */
       }
@@ -314,58 +342,68 @@ export const run: CheckRunner = ({ lite, signal, onLog }) => {
 // when, and only when, this tab is genuinely on the feed.
 
 const SIGNALS = [
-  { name: "rpki validity", detail: "announcement checked against the signed ROA, ~43 µs per call" },
-  { name: "moas conflict", detail: "more than one AS originating the same prefix" },
-  { name: "sub-prefix hijack", detail: "a more specific prefix announced by an AS that doesn't own the covering one" },
+  { name: "The wrong owner", detail: "A signed record says who may announce the address, and it isn't them. About 43 µs per check." },
+  { name: "Two owners at once", detail: "More than one network says the same address is theirs." },
+  { name: "A slice of someone else's", detail: "A network announces a smaller piece of an address block it doesn't own." },
 ];
 
-function PerSecondPlot({ perSec, recorded }: { perSec: number[]; recorded: boolean }) {
-  if (perSec.length === 0) return null;
-  const max = Math.max(...perSec, 1);
+/** Announcements per slice of time. The window is fixed, so the bars fill it left to right. */
+function FeedPlot({ view }: { view: NetView }) {
+  if (view.mode === "idle") return null;
+  const total = Math.max(view.slices.length, Math.ceil(6000 / view.sliceMs));
+  const max = Math.max(...view.slices, 1);
+  const recorded = view.mode === "recorded";
   return (
-    <figure className="mt-5 border-t border-rule pt-3">
-      <figcaption className="mono flex flex-wrap items-baseline justify-between gap-x-4 text-[0.75rem] text-muted">
-        <span>{recorded ? "sampled announcements per second, from the recording" : "announcements per second"}</span>
-        <span className="tabular-nums">busiest second: {fmtInt(max)}</span>
-      </figcaption>
-
-      <div className="mt-2.5 flex h-14 items-end gap-1.5" aria-hidden="true">
-        {perSec.map((n, i) => (
-          <div
+    <figure className="mt-5">
+      <div className="feed-plot" aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <span
             key={i}
-            className="flex-1"
-            style={{
-              height: `${Math.max(3, (n / max) * 100)}%`,
-              background: "var(--ink-soft)",
-              opacity: 0.5,
-              borderRadius: "2px 2px 0 0",
-            }}
+            data-heard={i < view.slices.length}
+            style={{ height: `${Math.max(3, ((view.slices[i] ?? 0) / max) * 100)}%` }}
           />
         ))}
       </div>
-
-      <div className="mt-1.5 flex gap-1.5 border-t border-rule-soft pt-1.5">
-        {perSec.map((n, i) => (
-          <span
-            key={i}
-            className="mono flex-1 text-center text-[0.75rem] tabular-nums text-muted"
-          >
-            {fmtInt(n)}
-          </span>
-        ))}
-      </div>
+      <figcaption className="mt-2 text-[0.8125rem] leading-snug text-muted">
+        {recorded
+          ? `Sampled announcements each second, from the recording. Busiest: ${fmtInt(max)}.`
+          : `Announcements each quarter second. Busiest: ${fmtInt(max)}.`}
+      </figcaption>
     </figure>
+  );
+}
+
+/** One announcement: the address block, and every network it came through. */
+function Path({ msg }: { msg: SeenMsg }) {
+  const owner = msg.path[msg.path.length - 1];
+  return (
+    <li className="bgp-row mono text-xs">
+      <span className="truncate text-ink">{msg.prefix}</span>
+      <span className="bgp-path" aria-hidden="true">
+        {msg.path.map((as, i) => (
+          <i key={i} className={i === msg.path.length - 1 ? "is-owner" : undefined} />
+        ))}
+      </span>
+      <span className="text-right text-ink-soft tabular-nums">
+        AS{owner}
+        <span className="sr-only">
+          , {msg.path.length} {msg.path.length === 1 ? "network" : "networks"} in the path
+        </span>
+      </span>
+    </li>
   );
 }
 
 export default function NetPulseCheck() {
   const view = useSyncExternalStore(subscribeView, getView, getView);
 
+  const idle = view.mode === "idle";
   const recorded = view.mode === "recorded";
-  const chipMode = view.mode === "live" ? "live" : recorded ? "recorded" : undefined;
-  const chipLabel =
-    view.mode === "live"
-      ? "listening in this tab"
+  const chipMode = view.listening ? "live" : recorded ? "recorded" : undefined;
+  const chipLabel = view.listening
+    ? "listening in this tab"
+    : view.mode === "live"
+      ? "heard in this tab"
       : recorded
         ? "recorded session, labeled"
         : "feed not opened yet";
@@ -385,68 +423,56 @@ export default function NetPulseCheck() {
       </div>
 
       {/* the reading */}
-      {view.mode === "idle" ? (
-        <p className="mt-4 max-w-[52ch] text-[0.875rem] leading-relaxed text-ink-soft">
-          Nothing counted yet. Run it and this panel opens a socket to RIPE RIS and
-          counts real announcements for six seconds. If the feed cannot be reached it
-          replays a recorded session instead, and the label above changes to say so.
+      {idle ? (
+        <p className="mt-4 max-w-[56ch] text-[0.9375rem] leading-relaxed text-ink-soft">
+          Press Run it and this tab listens to the real feed for six seconds. If it can&apos;t
+          connect, it plays a recording and says so.
         </p>
       ) : (
         <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <span className="font-display text-[2.375rem] leading-none tracking-tight tabular-nums text-ink">
+          <span className="font-display text-[clamp(2.375rem,5vw,3.5rem)] leading-none tracking-tight tabular-nums text-ink">
             {fmtInt(view.count)}
           </span>
-          <span className="text-[0.875rem] text-ink-soft">
-            announcements in {view.windowSec.toFixed(1)} s
-          </span>
-          <span className="mono text-[0.75rem] tabular-nums text-muted">
-            ~{fmtInt(rate)}/s{recorded ? ", sampled" : ", measured here"}
+          <span className="text-[0.9375rem] text-ink-soft">
+            announcements in {view.windowSec.toFixed(1)} s, about {fmtInt(rate)} a second
+            {recorded ? ", sampled" : ""}
           </span>
         </div>
       )}
 
-      <PerSecondPlot perSec={view.perSec} recorded={recorded} />
+      <FeedPlot view={view} />
 
       {/* what actually came down the wire */}
-      {view.recent.length > 0 && (
-        <div className="mt-5 border-t border-rule pt-3">
-          <div className="mono flex flex-wrap items-baseline justify-between gap-x-4 text-[0.75rem] text-muted">
-            <span>
-              last announcements {recorded ? "from the recording" : "seen in this tab"}
-            </span>
-            <span>prefix · origin · path</span>
-          </div>
-          <ul className="mt-2 space-y-1.5">
-            {view.recent.map((m, i) => (
-              <li
-                key={`${m.prefix}-${i}`}
-                className="mono grid grid-cols-[1fr_5rem_4.25rem] items-baseline gap-3 text-xs"
-              >
-                <span className="truncate text-ink">{m.prefix}</span>
-                <span className="tabular-nums text-ink-soft">AS{m.origin}</span>
-                <span className="text-right tabular-nums text-muted">{m.hops} hops</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <div className="mt-5 border-t border-rule pt-4">
+        <p className="demo-label">
+          {view.mode === "live" ? "Last six announcements" : `Six announcements, recorded ${RECORDED_ON}`}
+        </p>
+        <p className="mt-1 max-w-[60ch] text-[0.8125rem] leading-snug text-muted">
+          An address block, the networks the news came through, and the network that says it owns it.
+        </p>
+        <ul className="mt-4 grid gap-3.5 sm:gap-2.5">
+          {view.recent.map((m, i) => (
+            <Path key={`${m.prefix}-${i}`} msg={m} />
+          ))}
+        </ul>
+      </div>
 
       {/* the three signals a verdict is built from */}
-      <dl className="mt-5 grid gap-x-6 gap-y-3 border-t border-rule pt-3 sm:grid-cols-3">
-        {SIGNALS.map((s) => (
-          <div key={s.name}>
-            <dt className="mono text-[0.75rem] text-ink-soft ">
-              {s.name}
-            </dt>
-            <dd className="mt-1.5 text-[0.75rem] leading-snug text-muted">{s.detail}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <p className="mt-4 max-w-[62ch] text-[0.8125rem] leading-relaxed text-muted">
-        Three of the repo&apos;s eight detectors. Each one can raise an alert on its own. On the
-        repo&apos;s benchmark the full set catches 7 of 7 labeled historical incidents.
-      </p>
+      <div className="mt-6 border-t border-rule pt-4">
+        <p className="demo-label">What NetPulse looks for</p>
+        <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+          {SIGNALS.map((s) => (
+            <div key={s.name}>
+              <dt className="text-[0.875rem] font-bold text-ink-soft">{s.name}</dt>
+              <dd className="mt-1 text-[0.8125rem] leading-snug text-muted">{s.detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 max-w-[62ch] text-[0.8125rem] leading-relaxed text-muted">
+          Three of the repo&apos;s eight detectors. Any one of them can raise an alert. On the
+          repo&apos;s benchmark the full set catches 7 of 7 labeled historical incidents.
+        </p>
+      </div>
     </div>
   );
 }

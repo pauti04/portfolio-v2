@@ -1,16 +1,13 @@
 // Working notes · CostDNA. Source of truth: docs/blog-post-audit.md,
 // docs/paper/leakage.tex and docs/v2/azure-benchmark.md in the CostDNA repo.
 
-import type { Metadata } from "next";
-
 import Post, { A, BarFigure, C, CodeFigure, DataTable, H2, K, N, P } from "@/components/writing/Post";
-import { WRITING } from "@/lib/claims";
+import { postMetadata } from "@/lib/metadata";
 
 const SLUG = "costdna-label-leakage";
-const entry = WRITING.find((w) => w.slug === SLUG)!;
 const REPO = "https://github.com/pauti04/CostDNA";
 
-export const metadata: Metadata = { title: entry.title, description: entry.summary };
+export const metadata = postMetadata(SLUG);
 
 export default function Page() {
   return (

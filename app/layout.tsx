@@ -63,10 +63,13 @@ const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "https://pauti.dev";
 
 const TITLE = "Parth Auti, software engineer, available now";
 const DESCRIPTION =
-  "Pune to Manipal to Charlotte: 9,083 miles, three cities, and eight systems, each with a demo you can run on the page. Parth Auti, B.S. Computer Science, UNC Charlotte, December 2026. Available now.";
+  "Software engineer working on AI agent reliability and applied ML. Eight projects you can run on the page, from a flight recorder for agents to a matching engine. B.S. Computer Science, UNC Charlotte, December 2026.";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "./" },
+  alternates: {
+    canonical: "./",
+    types: { "application/rss+xml": [{ url: `${BASE}/feed.xml`, title: `${CONTACT.name}, writing` }] },
+  },
   metadataBase: new URL(`${BASE}/`, SITE_ORIGIN),
   title: TITLE,
   description: DESCRIPTION,

@@ -1,17 +1,15 @@
 // Working notes · Reflight. Everything in it comes from docs/case-study.md in
 // the reflight repo.
 
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import Post, { A, C, Figure, H2, K, N, P } from "@/components/writing/Post";
-import { WRITING } from "@/lib/claims";
+import { postMetadata } from "@/lib/metadata";
 
 const SLUG = "fifteen-green-runs";
-const entry = WRITING.find((w) => w.slug === SLUG)!;
 const REPO = "https://github.com/pauti04/reflight";
 
-export const metadata: Metadata = { title: entry.title, description: entry.summary };
+export const metadata = postMetadata(SLUG);
 
 /** One numbered line of the recorded transcript. */
 function Line({ n, tag, children }: { n: string; tag: string; children: ReactNode }) {

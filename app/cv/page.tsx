@@ -9,10 +9,10 @@
 //
 // Every fact comes from app/cv/resume.ts. Copy is ported verbatim.
 // ----------------------------------------------------------------------------
-
-import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { dayOf } from "@/lib/dates";
+import { pageMetadata } from "@/lib/metadata";
 import PdfButton from "./PdfButton";
 import {
   AWARDS,
@@ -26,11 +26,10 @@ import {
   SUMMARY,
 } from "./resume";
 
-export const metadata: Metadata = {
-  title: "CV, Parth Auti",
-  description:
-    "CV of Parth Auti. AI agent reliability & applied ML. CS new grad, December 2026. Reflight, ChainCheck (PyPI), CostDNA, Bourse.",
-};
+export const metadata = pageMetadata(
+  "CV, Parth Auti",
+  "CV of Parth Auti. AI agent reliability & applied ML. CS new grad, December 2026. Reflight, ChainCheck (PyPI), CostDNA, Bourse.",
+);
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -53,7 +52,7 @@ function CvSection({ label, children }: { label: string; children: ReactNode }) 
 }
 
 export default function CvPage() {
-  const generated = new Date().toISOString().slice(0, 10);
+  const generated = dayOf(new Date().toISOString());
 
   return (
     <main className="cv-page">
@@ -173,7 +172,7 @@ export default function CvPage() {
                       <>
                         {" · "}
                         <a href={p.demo} className="cv-link">
-                          live
+                          {p.demoLabel ?? "live"}
                         </a>
                       </>
                     )}

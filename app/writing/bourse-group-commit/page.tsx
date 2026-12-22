@@ -3,16 +3,13 @@
 // tests/replay.rs, tests/snapshot_recovery.rs and proptest-regressions/matcher.txt.
 // The December rerun: benches/wal_commit.rs, --quick, Apple M4, 949.2 ms and 4.38 ms.
 
-import type { Metadata } from "next";
-
 import Post, { A, BarFigure, C, CodeFigure, DataTable, H2, K, N, P } from "@/components/writing/Post";
-import { WRITING } from "@/lib/claims";
+import { postMetadata } from "@/lib/metadata";
 
 const SLUG = "bourse-group-commit";
-const entry = WRITING.find((w) => w.slug === SLUG)!;
 const REPO = "https://github.com/pauti04/bourse";
 
-export const metadata: Metadata = { title: entry.title, description: entry.summary };
+export const metadata = postMetadata(SLUG);
 
 export default function Page() {
   return (
